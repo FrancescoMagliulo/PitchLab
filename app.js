@@ -1,4 +1,4 @@
-/* PitchLab – Modulo Allenatore v3 */
+/* PitchLab – Modulo Allenatore v4 */
 (function(){
 'use strict';
 const KEY='pitchlab_data_v1';
@@ -70,11 +70,11 @@ function norm(d){d=(d&&typeof d==='object')?d:{};const o={v:2,team:d.team||null,
  o.matches.forEach(normMatch);return o;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){toast('Errore nel salvataggio');}}
 
-const S={tab:data.team?'home':'rosa',page:null,sub:'',filtro:'TUTTI',cerca:'',exCat:'ALL',exQ:'',trWhen:'next',mWhen:'next',picker:null,tplPhase:'',tplGoal:'',teamTest:'s10',phase:'base',tool:'move',arrC:0,arrD:0,showOpp:true};
+const S={tab:data.team?'home':'rosa',page:null,sub:'',filtro:'TUTTI',cerca:'',exCat:'ALL',exQ:'',trWhen:'next',mWhen:'next',picker:null,tplPhase:'',tplGoal:'',teamTest:'s10',tcV:'cl',dg:null,phase:'base',tool:'move',arrC:0,arrD:0,showOpp:true};
 const view=$('#view'),sheet=$('#sheet'),sheetBox=$('#sheetBox');
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800);}
 function openSheet(h){sheetBox.innerHTML=h;sheet.classList.remove('hidden');document.body.style.overflow='hidden';sheetBox.scrollTop=0;}
-function closeSheet(){sheet.classList.add('hidden');sheetBox.innerHTML='';document.body.style.overflow='';S.picker=null;}
+function closeSheet(){sheet.classList.add('hidden');sheetBox.innerHTML='';document.body.style.overflow='';S.picker=null;if(S.dg)S.dg=null;dgDrag=null;}
 const head=(t)=>`<div class="sheet-head"><h3>${t}</h3><button type="button" class="x" data-action="close" aria-label="Chiudi">✕</button></div>`;
 function go(tab){S.tab=tab;S.page=null;render();window.scrollTo(0,0);}
 function openPage(k,id,sub){S.page={k,id};S.sub=sub||'';try{history.pushState({pl:1},'');}catch(e){}render();window.scrollTo(0,0);}
@@ -127,11 +127,12 @@ function pHome(){const t=data.team,td=today();
 <h2>Prossimi impegni</h2>
 ${nextT?`<div class="card click" data-action="openTraining" data-id="${nextT.id}"><div class="kicker">📋 Allenamento · ${esc(fmtD(nextT.date))}${nextT.time?' · ore '+esc(nextT.time):''}</div><div class="ctitle">${esc(nextT.title||'Allenamento')}</div><div class="mut">${nextT.items.length} esercizi · ${trDur(nextT)} min</div></div>`:`<div class="card mut">Nessun allenamento in programma. <button type="button" class="link" data-action="newTraining">Creane uno →</button></div>`}
 ${nextM?`<div class="card click" data-action="openMatch" data-id="${nextM.id}"><div class="kicker">🏟️ Partita · ${esc(fmtD(nextM.date))}${nextM.time?' · ore '+esc(nextM.time):''}${nextM.round?' · '+rnd(nextM):''}</div><div class="ctitle">${matchTitle(nextM)}</div><div class="mut">${esc(nextM.module)} · ${Object.keys(nextM.lineup).length} titolari scelti</div></div>`:`<div class="card mut">Nessuna partita in programma. <button type="button" class="link" data-action="newMatch">Aggiungila →</button></div>`}
+${data.team.tc&&(data.team.tc.cl||data.team.tc.ri)?`<div class="card click" data-action="goCamp"><div class="kicker">🏆 Campionato</div><div class="ctitle">Classifica e risultati in tempo reale →</div></div>`:''}
 <h2>Azioni rapide</h2>
 <div class="quick"><button type="button" data-action="newTraining">📋<span>Nuovo allenamento</span></button><button type="button" data-action="newMatch">🏟️<span>Nuova partita</span></button><button type="button" data-action="newPlayer">👤<span>Nuovo giocatore</span></button><button type="button" data-action="teamTest">⏱️<span>Test di squadra</span></button></div>
 ${out.length?`<h2>Indisponibili</h2>`+out.map(p=>`<div class="player" data-action="openPlayer" data-id="${p.id}" role="button" tabindex="0"><div class="num ${ruolo(p.role).r}">${esc(p.number||'–')}</div><div class="pinfo"><div class="pname">${esc(pName(p))}</div><div class="prole">${esc(ruolo(p.role).n)}${backTxt(p)}</div></div><span class="st ${p.status}">${STATI[p.status]}</span></div>`).join(''):''}
 <h2>Backup dati</h2><div class="card"><p class="mut" style="margin-top:0">I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto per non perderli o per spostarli su un altro dispositivo.</p>
-<div class="row wrap"><button type="button" class="btn sec" data-action="backupExp">📤 Esporta backup</button><button type="button" class="btn sec" data-action="backupImp">📥 Importa backup</button></div></div><p class="mut small center">PitchLab v3</p>`;}
+<div class="row wrap"><button type="button" class="btn sec" data-action="backupExp">📤 Esporta backup</button><button type="button" class="btn sec" data-action="backupImp">📥 Importa backup</button></div></div><h2>Aggiornamenti</h2><div class="card"><div class="row wrap"><button type="button" class="btn sec" data-action="checkUpd">🔄 Cerca aggiornamenti</button><button type="button" class="btn sec" data-action="forceUpd">🧹 Forza aggiornamento</button></div><p class="mut small" style="margin-bottom:0">“Forza aggiornamento” ricarica l'app dai file più recenti, senza toccare i tuoi dati.</p></div><p class="mut small center">PitchLab v4</p>`;}
 
 /* ---------- ROSA ---------- */
 function pRosa(){const t=data.team,P=data.players,cnt=r=>P.filter(p=>ruolo(p.role).r===r).length;
@@ -293,9 +294,11 @@ function pEsercizi(){const mine=data.exercises.length;
 function exItems(){const q=S.exQ.trim().toLowerCase(),c=S.exCat;
  const L=allEx().filter(e=>(c==='ALL'||(c==='MINE'?e.mine:e.cat===c))&&(!q||e.title.toLowerCase().includes(q)||(e.desc||'').toLowerCase().includes(q)));
  if(!L.length)return `<div class="empty"><div class="big">📚</div><p>${c==='MINE'?'Non hai ancora esercizi tuoi. Creane uno con il pulsante qui sotto.':'Nessun esercizio trovato.'}</p></div>`;
- return `<p class="mut small">${L.length} esercizi</p>`+L.map(e=>`<div class="card click excard" data-action="viewEx" data-id="${esc(e.id)}"><div class="row" style="justify-content:space-between"><div class="kicker">${esc(CATS[e.cat]||'')}</div>${e.mine?'<span class="mine">Miei</span>':''}</div><div class="ctitle">${esc(e.title)}</div><div class="mut small">⏱️ ${e.dur} min · 👥 ${esc(e.players)} · Intensità ${intDots(e.int)}</div></div>`).join('');}
+ return `<p class="mut small">${L.length} esercizi</p>`+L.map(e=>`<div class="card click excard" data-action="viewEx" data-id="${esc(e.id)}"><div class="row" style="justify-content:space-between"><div class="kicker">${esc(CATS[e.cat]||'')}</div>${e.mine?'<span class="mine">Miei</span>':''}</div><div class="exrow"><div class="grow"><div class="ctitle">${esc(e.title)}</div><div class="mut small">⏱️ ${e.dur} min · 👥 ${esc(e.players)} · Intensità ${intDots(e.int)}</div></div>${getDiag(e)?`<div class="exthumb">${diagHTML(e,{id:'t'+e.id})}</div>`:''}</div></div>`).join('');}
 function exDetail(id,keep){const e=getEx(id);if(!e){toast('Esercizio non trovato');return;}
  openSheet(head(esc(e.title))+`<div class="row wrap" style="gap:6px;margin:6px 0 12px"><span class="badge g">${esc(CATS[e.cat]||'')}</span>${e.mine?'<span class="mine">Miei</span>':''}</div>
+${getDiag(e)?`<div class="dgbox">${diagHTML(e,{id:'d'+e.id})}</div>`:(e.mine?'':'<p class="mut small">🎨 Lo schema di questo esercizio arriverà con i prossimi aggiornamenti.</p>')}
+${e.mine?`<button type="button" class="btn sec full" data-action="dgEdit" data-id="${e.id}" style="margin-bottom:12px">✏️ ${getDiag(e)?'Modifica lo schema':'Disegna lo schema'}</button>`:''}
 <div class="stats three"><div class="stat"><b>${e.dur}'</b><small>Durata</small></div><div class="stat"><b style="font-size:15px">${esc(e.players)}</b><small>Giocatori</small></div><div class="stat"><b>${intDots(e.int)}</b><small>Intensità</small></div></div>
 <div class="desc">${esc(e.desc).split('\n').map(l=>{const m=l.match(/^(Organizzazione|Svolgimento|Varianti):\s*(.*)$/);return m?`<p><b class="lime">${m[1]}</b><br>${m[2]}</p>`:`<p>${l}</p>`;}).join('')}</div>
 ${e.mat?`<p><b class="lime">Materiale</b><br>${esc(e.mat)}</p>`:''}${e.video?`<a class="btn sec full" href="${esc(e.video)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px">▶️ Guarda il video</a>`:''}
@@ -313,10 +316,10 @@ function exForm(e){const isNew=!e||!e.mine;e=e||{cat:'ATT',dur:15,players:'',int
 function saveEx(id){const title=$('#xTitle').value.trim();if(!title){$('#err').textContent='Inserisci il titolo.';return;}
  let dur=parseInt($('#xDur').value,10);if(isNaN(dur)||dur<1)dur=10;if(dur>240)dur=240;
  const o={title,cat:$('#xCat').value,dur,players:$('#xPl').value.trim()||'—',int:Number($('#xInt').value)||2,desc:$('#xDesc').value.trim(),mat:$('#xMat').value.trim(),video:/^https?:\/\//i.test($('#xVid').value.trim())?$('#xVid').value.trim():'',mine:true};
- if(id){const e=data.exercises.find(x=>x.id===id);if(e)Object.assign(e,o);save();closeSheet();render();toast('Esercizio aggiornato');return;}
+ if(id){const e=data.exercises.find(x=>x.id===id);if(e)Object.assign(e,o);save();closeSheet();render();if(e)exDetail(id);toast('Esercizio salvato');return;}
  const e=Object.assign({id:'m'+uid()},o);data.exercises.unshift(e);
  if(S.picker){const t=data.trainings.find(x=>x.id===S.picker.tid);if(t)t.items.push({uid:uid(),sec:S.picker.sec,ex:e.id,dur:e.dur});save();closeSheet();render();toast('Esercizio creato e aggiunto ✅');return;}
- save();closeSheet();S.exCat='MINE';render();toast('Esercizio salvato nei Miei ⭐');}
+ save();closeSheet();S.exCat='MINE';render();exDetail(e.id);toast('Salvato nei Miei ⭐ Ora puoi disegnare lo schema');}
 
 /* ---------- PARTITE ---------- */
 function defaultDur(){const c=(data.team&&data.team.category)||'';if(/Under 17|Under 16|Allievi/.test(c))return 80;if(/Under 15|Under 14|Giovanissimi/.test(c))return 70;if(/Esordienti|Pulcini|Calcio a 5/.test(c))return 60;if(/Primi Calci|Piccoli/.test(c))return 40;return 90;}
@@ -327,9 +330,9 @@ function basePos(mod,i){const s=(MODS[mod]||[])[i];return s?[s[1],s[2]]:[50,50];
 function posOf(m,ph,side,i){const v=(m.lay[ph]&&m.lay[ph][side][i])||m.lay.base[side][i];return v||basePos(side==='us'?m.module:m.oppModule,i);}
 function matchTitle(m){const us=esc(data.team.name),op=esc(m.opp||'Avversario');return m.home?`${us} <span class="mut">vs</span> ${op}`:`${op} <span class="mut">vs</span> ${us}`;}
 function result(m){if(m.gf===''||m.ga===''||m.gf==null||m.ga==null)return '';const a=Number(m.gf),b=Number(m.ga);const r=a>b?'V':a<b?'S':'N';return `<span class="res ${r}">${m.home?a+'-'+b:b+'-'+a} ${r}</span>`;}
-function pPartite(){const td=today(),next=S.mWhen!=='done';
+function pPartite(){if(S.mWhen==='camp')return pCamp();const td=today(),next=S.mWhen!=='done';
  const L=data.matches.filter(m=>next?!m.done:m.done).sort((a,b)=>next?(a.date+a.time).localeCompare(b.date+b.time):(b.date+b.time).localeCompare(a.date+a.time));
- let h=`<h1>Partite</h1><div class="seg"><button type="button" class="${next?'on':''}" data-action="mWhen" data-v="next">In programma</button><button type="button" class="${!next?'on':''}" data-action="mWhen" data-v="done">Archiviate</button></div>`;
+ let h=`<h1>Partite</h1>${mSeg()}`;
  if(!L.length)h+=`<div class="empty"><div class="big">🏟️</div><p>${next?'Nessuna partita in programma.':'Nessuna partita archiviata.<br>Conclusa una partita, la trovi qui.'}</p></div>`;
  h+=L.map(m=>`<div class="card click" data-action="openMatch" data-id="${m.id}"><div class="row" style="justify-content:space-between"><div class="kicker">${esc(fmtD(m.date))}${m.time?' · ore '+esc(m.time):''}${m.round?' · '+rnd(m):''}</div>${result(m)}</div><div class="ctitle">${matchTitle(m)}</div><div class="mut small">${m.home?'🏠 Casa':'✈️ Trasferta'}${m.comp?' · '+esc(m.comp):''} · ${esc(m.module)} · ${Object.keys(m.lineup).length} titolari${next&&m.date<td?' · <span class="warn">Da concludere</span>':''}</div></div>`).join('');
  return h+`<button type="button" class="fab" data-action="newMatch">+ Partita</button>`;}
@@ -485,20 +488,100 @@ document.addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=nul
 document.addEventListener('pointercancel',()=>{if(drag){drag=null;render();}});
 
 /* ---------- PDF ALLENAMENTO ---------- */
-function printTraining(t){const tot=trDur(t)||1,INT=['','Bassa','Media','Alta'],COL={A:'#F59E0B',C:'#16A34A',P:'#2563EB',D:'#64748B'};
- const mats={};t.items.forEach(i=>{const e=getEx(i.ex);if(e&&e.mat)e.mat.split(',').forEach(s=>{s=s.trim();if(s&&s!=='Nessuno'){const k=s.toLowerCase();mats[k]=mats[k]||s.charAt(0).toUpperCase()+s.slice(1);}});});
- let n=0;const secs=SECS.map(([k,l])=>{const I=t.items.filter(i=>i.sec===k);if(!I.length)return '';const d=I.reduce((s,i)=>s+(Number(i.dur)||0),0);
-  return `<h2 style="border-color:${COL[k]}">${l} <span>${d} min</span></h2>`+I.map(i=>{const e=getEx(i.ex);n++;if(!e)return '';
-   return `<div class="pr-ex"><div class="pr-exh"><span class="pr-n" style="background:${COL[k]}">${n}</span><b>${esc(e.title)}</b><span class="pr-min">${Number(i.dur)||0}'</span></div>
-<div class="pr-meta">${esc(CATS[e.cat]||'')} · Giocatori: ${esc(e.players)} · Intensità: ${INT[e.int]||''}</div>
-${esc(e.desc).split('\n').map(l=>{const mm=l.match(/^(Organizzazione|Svolgimento|Varianti):\s*(.*)$/);return mm?`<p><b>${mm[1]}:</b> ${mm[2]}</p>`:(l?`<p>${l}</p>`:'');}).join('')}
-${e.mat?`<p class="pr-mat"><b>Materiale:</b> ${esc(e.mat)}</p>`:''}${e.video?`<p class="pr-mat"><b>Video:</b> ${esc(e.video)}</p>`:''}<div class="pr-notes">Note:</div></div>`;}).join('');}).join('');
- const tl=SECS.map(([k,l])=>{const d=t.items.filter(i=>i.sec===k).reduce((s,i)=>s+(Number(i.dur)||0),0);return d?`<div style="width:${d*100/tot}%;background:${COL[k]}">${l} · ${d}'</div>`:'';}).join('');
- $('#printArea').innerHTML=`<div class="pr-head"><div><div class="pr-team">${esc(data.team.name)} · ${esc(data.team.category)}</div><h1>${esc(t.title)}</h1><div>${esc(fmtD(t.date,true))}${t.time?' · ore '+esc(t.time):''}</div>${t.phase||t.goal?`<div>${esc(t.phase)}${t.phase&&t.goal?' · ':''}${esc(t.goal)}</div>`:''}</div><div class="pr-tot"><b>${trDur(t)}'</b><span>durata totale</span><span>${t.items.length} esercizi</span></div></div>
-<div class="pr-tl">${tl}</div>${secs||'<p>Nessun esercizio inserito.</p>'}
+function printTraining(t){const INT=['','Bassa','Media','Alta'],COL={A:'#F59E0B',C:'#16A34A',P:'#2563EB',D:'#64748B'};
+ const toMin=s=>{const m=String(s||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;},hhmm=v=>pad(Math.floor(v/60)%24)+':'+pad(v%60);
+ const st=toMin(t.time);let cum=0;const rows=[];const order=[];SECS.forEach(([k])=>t.items.filter(i=>i.sec===k).forEach(i=>order.push(i)));
+ order.forEach(i=>{const e=getEx(i.ex),d=Number(i.dur)||0;rows.push({i,e,from:cum,to:cum+d,d});cum+=d;});
+ const mats={};order.forEach(i=>{const e=getEx(i.ex);if(e&&e.mat)e.mat.split(',').forEach(s=>{s=s.trim();if(s&&s!=='Nessuno'){const k=s.toLowerCase();mats[k]=mats[k]||s.charAt(0).toUpperCase()+s.slice(1);}});});
+ const pres=Object.values(t.att).filter(x=>x==='P').length;
+ const sched=rows.map(r=>`<tr><td>${st!=null?hhmm(st+r.from)+' - '+hhmm(st+r.to):r.from+"' - "+r.to+"'"}</td><td><span class="pr-dot" style="background:${COL[r.i.sec]}"></span>${SECS.find(s=>s[0]===r.i.sec)[1]}</td><td>${esc(r.e?r.e.title:'Esercizio eliminato')}</td><td class="r">${r.d}</td></tr>`).join('');
+ let body='';SECS.forEach(([k,l])=>{const R=rows.filter(r=>r.i.sec===k);R.forEach((r,idx)=>{const e=r.e;if(!e)return;const lines=esc(e.desc).split('\n');
+  const part=name=>{const L=lines.map(x=>x.match(/^(Organizzazione|Svolgimento|Varianti|Regole|Preparazione):\s*(.*)$/)).filter(m=>m&&m[1]===name);return L.map(m=>`<p>${m[2]}</p>`).join('');};
+  const free=lines.filter(x=>x&&!/^(Organizzazione|Svolgimento|Varianti|Regole|Preparazione):/.test(x)).map(x=>`<p>${x}</p>`).join('');
+  const dg=getDiag(e);
+  body+=`<div class="pr-blk"><div class="pr-sec" style="border-color:${COL[k]}"><span>${l} (${idx+1}/${R.length})</span><span class="pr-when">Inizio: ${r.from} minuti · Durata: ${r.d} minuti</span></div>
+<div class="pr-title"><b>${esc(e.title)}</b><span>⏱ ${r.d} min · 👥 ${esc(e.players)} · ${INT[e.int]?'Intensità '+INT[e.int]:''}</span></div>
+<div class="pr-cols"><div class="pr-left">${dg?DG.svg(dg,{id:'p'+r.i.uid}):`<div class="pr-nodg">Schema non disponibile</div>`}</div>
+<div class="pr-right"><h4>Preparazione</h4><ul><li>Durata: ${r.d} minuti</li><li>Giocatori: ${esc(e.players)}</li>${e.mat?`<li>Materiale: ${esc(e.mat)}</li>`:''}${INT[e.int]?`<li>Intensità: ${INT[e.int]}</li>`:''}</ul>
+${part('Organizzazione')?`<h4>Organizzazione</h4>${part('Organizzazione')}`:''}${part('Svolgimento')||free?`<h4>Descrizione</h4>${part('Svolgimento')}${free}`:''}${part('Regole')?`<h4>Regole</h4>${part('Regole')}`:''}${part('Varianti')?`<h4>Varianti</h4>${part('Varianti')}`:''}
+${e.video?`<p class="pr-mat"><b>Video:</b> ${esc(e.video)}</p>`:''}<div class="pr-notes">Note del mister:</div></div></div></div>`;});});
+ $('#printArea').innerHTML=`<div class="pr-top"><div><div class="pr-brand">Pitch<span>Lab</span></div><div class="pr-team">${esc(data.team.name)} · ${esc(data.team.category)}${data.team.coach?' · Mister '+esc(data.team.coach):''}</div></div><div class="pr-date">${esc(fmtD(t.date,true))}${t.time?'<br><b>ore '+esc(t.time)+'</b>':''}</div></div>
+<h1 class="pr-h1">${esc(t.title)}</h1>${t.phase||t.goal?`<div class="pr-sub">${esc(t.phase)}${t.phase&&t.goal?' · ':''}${esc(t.goal)}</div>`:''}
+<table class="pr-tab"><tr><th>Tempo</th><th>Fase</th><th>Titolo</th><th class="r">Min</th></tr>${sched}<tr class="tot"><td colspan="3" class="r">Durata totale</td><td class="r">${cum}</td></tr></table>
+${pres?`<p class="pr-small">Giocatori presenti: <b>${pres}</b></p>`:''}
+<div class="pr-band"><span>ALLENAMENTO PRINCIPALE</span><span>DURATA: ${cum} MINUTI</span></div>${body||'<p>Nessun esercizio inserito.</p>'}
 ${Object.keys(mats).length?`<div class="pr-box"><b>Materiale da preparare:</b> ${Object.values(mats).map(esc).join(', ')}</div>`:''}${t.notes?`<div class="pr-box"><b>Note:</b> ${esc(t.notes)}</div>`:''}
-<div class="pr-foot">Creato con PitchLab${data.team.coach?' · Mister '+esc(data.team.coach):''}</div>`;
- setTimeout(()=>{try{window.print();}catch(e){toast('Stampa non disponibile su questo dispositivo');}},60);}
+<div class="pr-foot">Creato con PitchLab</div>`;
+ setTimeout(()=>{try{window.print();}catch(e){toast('Stampa non disponibile su questo dispositivo');}},80);}
+/* ---------- SCHEMI ESERCIZI ---------- */
+const DG=window.PL_DG||null;
+function getDiag(e){if(!e||!DG)return null;if(e.diagram&&e.diagram.items&&e.diagram.items.length)return e.diagram;return e.mine?null:(DG.lib[e.id]||null);}
+function diagHTML(e,opt){const d=getDiag(e);return d?DG.svg(d,opt||{}):'';}
+const DTOOLS=[['move','✋','Sposta'],['a','🔵','Squadra A'],['b','🔴','Squadra B'],['j','🟡','Jolly'],['g','🧤','Portiere'],['cone','🔺','Cono'],['ball','⚽','Palla'],['pole','🚧','Sagoma'],['mg','🥅','Porticina'],['goal','🥅','Porta'],['pass','➡️','Passaggio'],['run','⇢','Movimento'],['drib','〰️','Conduzione'],['zone','⬜','Zona'],['lbl','🔤','Lettera'],['del','🗑️','Cancella']];
+const DHINT={move:'Trascina un elemento per spostarlo.',pass:'Trascina il dito: la linea segue il percorso (anche curvo).',run:'Trascina il dito per disegnare il movimento senza palla.',drib:'Trascina il dito per disegnare la conduzione palla.',zone:'Trascina in diagonale per disegnare una zona.',lbl:'Tocca un giocatore per dargli una lettera o un numero.',del:'Tocca un elemento per eliminarlo.'};
+function dgOpen(eid){const e=data.exercises.find(x=>x.id===eid);if(!e)return;const src=getDiag(e);
+ S.dg={eid,d:src?JSON.parse(JSON.stringify(src)):{f:'rect',items:[]},tool:(S.dg&&S.dg.tool)||'a',hist:[]};
+ openSheet(head('✏️ Schema · '+esc(e.title))+`<div class="seg" id="dgF">${[['rect','Area libera'],['half','Metà campo'],['full','Campo intero']].map(([k,l])=>`<button type="button" class="${S.dg.d.f===k?'on':''}" data-action="dgField" data-v="${k}">${l}</button>`).join('')}</div>
+<div class="dgtools" id="dgT">${DTOOLS.map(t=>`<button type="button" class="chip ${S.dg.tool===t[0]?'on':''}" data-action="dgTool" data-v="${t[0]}">${t[1]} ${t[2]}</button>`).join('')}</div>
+<div class="dgwrap" id="dgEd">${DG.svg(S.dg.d,{id:'ed'})}</div><p class="mut small center" id="dgH">${DHINT[S.dg.tool]||'Tocca il campo per aggiungere l\'elemento.'}</p>
+<div class="row wrap center-row"><button type="button" class="btn sec sm" data-action="dgUndo">↶ Annulla</button><button type="button" class="btn sec sm" data-action="dgClear">🗑️ Svuota</button></div>
+<button type="button" class="btn full" data-action="dgSave" style="margin-top:8px">💾 Salva schema</button>`);}
+function dgRefresh(){const w=$('#dgEd');if(w&&S.dg)w.innerHTML=DG.svg(S.dg.d,{id:'ed'});}
+function dgSnap(){S.dg.hist.push(JSON.stringify(S.dg.d));if(S.dg.hist.length>60)S.dg.hist.shift();}
+function dgHit(x,y,only){const it=S.dg.d.items;
+ for(let i=it.length-1;i>=0;i--){const o=it[i];if(only&&o.t!==only)continue;if(o.x!=null&&o.t!=='circ'&&o.t!=='lad'&&Math.hypot(o.x-x,o.y-y)<5)return i;}
+ if(only)return -1;
+ for(let i=it.length-1;i>=0;i--){const o=it[i];if(o.pts){for(let k=0;k<o.pts.length;k+=2)if(Math.hypot(o.pts[k]-x,o.pts[k+1]-y)<4.5)return i;}
+  if(o.t==='lad'&&x>=o.x&&x<=o.x+o.w&&Math.abs(y-o.y)<5)return i;if(o.t==='circ'&&Math.abs(Math.hypot(o.x-x,o.y-y)-o.r)<4)return i;}
+ for(let i=it.length-1;i>=0;i--){const o=it[i];if(o.t==='zone'&&x>=Math.min(o.x1,o.x2)&&x<=Math.max(o.x1,o.x2)&&y>=Math.min(o.y1,o.y2)&&y<=Math.max(o.y1,o.y2))return i;}return -1;}
+let dgDrag=null;
+function dgPt(ev){const sv=$('#dgEd .dg');const r=sv.getBoundingClientRect();return [Math.max(1,Math.min(159,(ev.clientX-r.left)/r.width*160)),Math.max(1,Math.min(99,(ev.clientY-r.top)/r.height*100))];}
+document.addEventListener('pointerdown',e=>{if(!S.dg||!e.target.closest('#dgEd'))return;e.preventDefault();const [x,y]=dgPt(e),g=S.dg,t=g.tool,R=v=>Math.round(v*10)/10;
+ if('abjg'.includes(t)&&t.length===1){dgSnap();g.d.items.push({t:'p',c:t,x:R(x),y:R(y),l:''});dgRefresh();return;}
+ if(['cone','ball','pole','mg','goal'].includes(t)){dgSnap();const o={t,x:R(x),y:R(y)};if(t==='mg'||t==='goal')o.r=null;g.d.items.push(o);dgRefresh();return;}
+ if(['pass','run','drib'].includes(t)){dgSnap();const o={t,pts:[R(x),R(y),R(x),R(y)]};g.d.items.push(o);dgDrag={k:'line',o};return;}
+ if(t==='zone'){dgSnap();const o={t:'zone',x1:R(x),y1:R(y),x2:R(x),y2:R(y)};g.d.items.splice(0,0,o);dgDrag={k:'zone',o};return;}
+ const i=dgHit(x,y,t==='lbl'?'p':null);if(i<0)return;const o=g.d.items[i];
+ if(t==='del'){dgSnap();g.d.items.splice(i,1);dgRefresh();return;}
+ if(t==='lbl'){if(o.t!=='p')return;const v=prompt('Lettera o numero del giocatore (max 2 caratteri):',o.l||'');if(v==null)return;dgSnap();o.l=v.trim().slice(0,2).toUpperCase();dgRefresh();return;}
+ if(t==='move'){dgSnap();dgDrag={k:'move',o,lx:x,ly:y};}});
+document.addEventListener('pointermove',e=>{if(!dgDrag||!S.dg)return;const [x,y]=dgPt(e),R=v=>Math.round(v*10)/10,d=dgDrag;
+ if(d.k==='line'){const p=d.o.pts,n=p.length;const px=p[n-4],py=p[n-3];if(Math.hypot(x-px,y-py)>9){p.splice(n-2,0,R(x),R(y));}p[p.length-2]=R(x);p[p.length-1]=R(y);}
+ else if(d.k==='zone'){d.o.x2=R(x);d.o.y2=R(y);}
+ else if(d.k==='move'){const dx=x-d.lx,dy=y-d.ly;d.lx=x;d.ly=y;const o=d.o;
+  if(o.pts)for(let k=0;k<o.pts.length;k+=2){o.pts[k]=R(o.pts[k]+dx);o.pts[k+1]=R(o.pts[k+1]+dy);}
+  else if(o.t==='zone'){o.x1=R(o.x1+dx);o.x2=R(o.x2+dx);o.y1=R(o.y1+dy);o.y2=R(o.y2+dy);}else{o.x=R(o.x+dx);o.y=R(o.y+dy);}}
+ dgRefresh();});
+document.addEventListener('pointerup',()=>{if(!dgDrag||!S.dg)return;const d=dgDrag;dgDrag=null;const it=S.dg.d.items;
+ if(d.k==='line'){const p=d.o.pts;while(p.length>4&&Math.hypot(p[p.length-2]-p[p.length-4],p[p.length-1]-p[p.length-3])<2)p.splice(p.length-4,2);if(Math.hypot(p[p.length-2]-p[0],p[p.length-1]-p[1])<3){it.splice(it.indexOf(d.o),1);S.dg.hist.pop();}}
+ if(d.k==='zone'&&(Math.abs(d.o.x2-d.o.x1)<4||Math.abs(d.o.y2-d.o.y1)<4)){it.splice(it.indexOf(d.o),1);S.dg.hist.pop();}
+ dgRefresh();});
+
+/* ---------- CAMPIONATO (Tuttocampo) ---------- */
+const TCW=[['cl','Classifica'],['ri','Risultati'],['ma','Marcatori']];
+function tcParse(v){v=String(v||'').trim();if(!v)return {ok:true,val:null};const m=v.match(/src\s*=\s*['"]([^'"]+)['"]/i);const src=(m?m[1]:v).trim();const h=v.match(/height\s*=\s*['"](\d+)['"]/i);
+ if(!/^https:\/\/www\.tuttocampo\.it\/WidgetV2\/[A-Za-z]+\/[A-Za-z0-9-]+\/?$/.test(src))return {ok:false};return {ok:true,val:{src,h:h?Math.min(Math.max(parseInt(h[1],10),300),2000):0}};}
+function pCamp(){const tc=data.team.tc||{};const set=TCW.filter(([k])=>tc[k]);
+ let h=`<h1>Partite</h1>${mSeg()}`;
+ if(!set.length)return h+`<div class="card"><div class="ctitle">🏆 Classifica e risultati in tempo reale</div><p class="mut">Collega i widget gratuiti di Tuttocampo: classifica, risultati e marcatori del tuo girone si aggiornano da soli.</p>
+<ol class="small mut" style="padding-left:18px;margin:0 0 12px"><li>Su tuttocampo.it entra con il tuo account e apri la pagina <b>Widget &amp; API</b>.</li><li>Scegli regione, categoria e girone e premi <b>Genera widget</b>.</li><li>Copia il codice (inizia con &lt;iframe) e incollalo qui.</li></ol><button type="button" class="btn full" data-action="tcSetup">🔗 Collega Tuttocampo</button></div>`;
+ if(!set.some(([k])=>k===S.tcV))S.tcV=set[0][0];const w=tc[S.tcV];
+ h+=`<div class="chips">${set.map(([k,l])=>`<button type="button" class="chip ${S.tcV===k?'on':''}" data-action="tcV" data-v="${k}">${l}</button>`).join('')}<button type="button" class="chip" data-action="tcSetup">⚙️ Collegamento</button></div>`;
+ h+=navigator.onLine===false?`<div class="empty"><div class="big">📡</div><p>Sei offline: la classifica si vede solo con la connessione a internet.</p></div>`:`<div class="tcwrap"><iframe src="${esc(w.src)}" title="${esc(TCW.find(x=>x[0]===S.tcV)[1])} Tuttocampo" loading="lazy" style="height:${w.h||(S.tcV==='cl'?800:600)}px" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+ return h+`<p class="mut small center">Dati forniti da Tuttocampo.it · si aggiornano automaticamente</p>`;}
+function tcSheet(){const tc=data.team.tc||{};openSheet(head('Collegamento Tuttocampo')+`<p class="mut small" style="margin-top:0">Incolla il codice del widget (la riga che inizia con &lt;iframe) oppure solo il link. Lascia vuoto quello che non ti serve.</p>
+${TCW.map(([k,l])=>`<label for="tc_${k}">${l}</label><textarea id="tc_${k}" rows="2" placeholder="&lt;iframe src='https://www.tuttocampo.it/WidgetV2/${l}/…'">${tc[k]?esc(tc[k].src):''}</textarea>`).join('')}
+<div class="err" id="err"></div><button type="button" class="btn full" data-action="tcSave" style="margin-top:12px">💾 Salva</button>`);}
+const mSeg=()=>`<div class="seg"><button type="button" class="${S.mWhen==='next'?'on':''}" data-action="mWhen" data-v="next">In programma</button><button type="button" class="${S.mWhen==='done'?'on':''}" data-action="mWhen" data-v="done">Archiviate</button><button type="button" class="${S.mWhen==='camp'?'on':''}" data-action="mWhen" data-v="camp">🏆 Campionato</button></div>`;
+
+/* ---------- AGGIORNAMENTI ---------- */
+let swReg=null;
+function checkUpd(){if(!('serviceWorker' in navigator)){toast('Aggiornamenti automatici non supportati');return;}toast('Cerco aggiornamenti…');
+ navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>{if(!$('#updBar'))toast('Hai già l\'ultima versione ✅');},3000));}
+function forceUpd(){if(!confirm('Ricaricare l\'app dai file più recenti? I tuoi dati restano salvati.'))return;
+ const p1=window.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):Promise.resolve();
+ const p2=('serviceWorker' in navigator)?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):Promise.resolve();
+ Promise.all([p1,p2]).catch(()=>{}).then(()=>{location.replace(location.pathname+'?v='+Date.now());});}
 
 /* ---------- BACKUP ---------- */
 function backupExp(){const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PitchLab_backup_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('Backup esportato');}
@@ -558,7 +641,7 @@ document.addEventListener('click',e=>{
  case 'editEx':exForm(data.exercises.find(x=>x.id===id));break;
  case 'saveEx':saveEx(id);break;
  case 'delEx':{const used=data.trainings.some(t=>t.items.some(i=>i.ex===id));if(confirm(used?'Questo esercizio è usato in alcuni allenamenti. Eliminarlo comunque?':'Eliminare questo esercizio?')){data.exercises=data.exercises.filter(x=>x.id!==id);save();closeSheet();render();toast('Esercizio eliminato');}break;}
- case 'dupEx':{const e=getEx(id);const n=Object.assign({},e,{id:'m'+uid(),title:e.title+' (mio)',mine:true});data.exercises.unshift(n);save();exForm(n);toast('Copiato nei Miei ⭐');break;}
+ case 'dupEx':{const e=getEx(id);const n=Object.assign({},e,{id:'m'+uid(),title:e.title+' (mio)',mine:true,diagram:getDiag(e)?JSON.parse(JSON.stringify(getDiag(e))):null});data.exercises.unshift(n);save();exForm(n);toast('Copiato nei Miei ⭐');break;}
  case 'mWhen':S.mWhen=v;render();break;
  case 'newMatch':matchForm(null);break;
  case 'editMatch':matchForm(data.matches.find(x=>x.id===id));break;
@@ -604,6 +687,20 @@ document.addEventListener('click',e=>{
   m.gf=String(Math.max(0,parseInt(gf,10)));m.ga=String(Math.max(0,parseInt(ga,10)));m.round=$('#enRound').value.trim();m.done=true;save();closeSheet();render();toast('Partita archiviata 🏁');break;}
  case 'reopen':{const m=curMatch();m.done=false;save();render();toast('Partita riaperta');break;}
  case 'printTraining':{const t=T();if(t)printTraining(t);break;}
+ case 'dgEdit':dgOpen(id);break;
+ case 'dgTool':S.dg.tool=v;document.querySelectorAll('#dgT .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#dgH').textContent=DHINT[v]||'Tocca il campo per aggiungere l\'elemento.';break;
+ case 'dgField':dgSnap();S.dg.d.f=v;document.querySelectorAll('#dgF button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));dgRefresh();break;
+ case 'dgUndo':{const h=S.dg.hist.pop();if(h){S.dg.d=JSON.parse(h);dgRefresh();}else toast('Niente da annullare');break;}
+ case 'dgClear':if(S.dg.d.items.length&&confirm('Cancellare tutto lo schema?')){dgSnap();S.dg.d.items=[];dgRefresh();}break;
+ case 'dgSave':{const e=data.exercises.find(x=>x.id===S.dg.eid);if(e){e.diagram=S.dg.d.items.length?S.dg.d:null;save();}const id2=S.dg.eid;S.dg=null;closeSheet();render();exDetail(id2);toast('Schema salvato ✅');break;}
+ case 'goCamp':S.tab='partita';S.page=null;S.mWhen='camp';render();window.scrollTo(0,0);break;
+ case 'tcV':S.tcV=v;render();break;
+ case 'tcSetup':tcSheet();break;
+ case 'tcSave':{const out={};let bad='';TCW.forEach(([k,l])=>{const r=tcParse($('#tc_'+k).value);if(!r.ok)bad=l;else if(r.val)out[k]=r.val;});
+  if(bad){$('#err').textContent='Il codice di '+bad+' non sembra un widget di Tuttocampo. Copia la riga che inizia con <iframe.';return;}
+  data.team.tc=out;save();closeSheet();S.mWhen='camp';render();toast(Object.keys(out).length?'Tuttocampo collegato ✅':'Collegamento rimosso');break;}
+ case 'checkUpd':checkUpd();break;
+ case 'forceUpd':forceUpd();break;
  case 'backupExp':backupExp();break;
  case 'backupImp':backupImp();break;
  }

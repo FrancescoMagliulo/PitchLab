@@ -7,7 +7,7 @@ App per allenatori e match analyst di calcio. È una web app installabile (PWA) 
 - I dati restano sul dispositivo (localStorage, chiave `pitchlab_data_v1`), con backup JSON esportabile e importabile.
 
 ## Come riprendere il lavoro
-Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `style.css`, `index.html`, `sw.js` e questo file. Se la chat non accetta `.js` o `.md`, aggiungere `.txt` al nome.
+Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `diagrams.js`, `style.css`, `index.html`, `sw.js` e questo file. Se la chat non accetta `.js` o `.md`, aggiungere `.txt` al nome.
 
 ## File
 | File | Contenuto |
@@ -16,10 +16,11 @@ Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `style.css`, 
 | style.css | Grafica, compresa la grafica del PDF |
 | app.js | Tutta la logica dell'app |
 | exercises.js | 158 esercizi e 16 allenamenti pronti |
-| sw.js | Funzionamento offline: alzare la versione della cache a ogni aggiornamento (ora `pitchlab-v3`) |
+| diagrams.js | Motore degli schemi grafici e schemi della libreria (40 su 158) |
+| sw.js | Funzionamento offline: alzare la versione della cache a ogni aggiornamento (ora `pitchlab-v4`) |
 | manifest.json, logo.svg, icon-192.png, icon-512.png, apple-touch-icon.png | Icona e installazione (non cambiano) |
 
-## Stato: versione 3
+## Stato: versione 4
 **Dalla v2:**
 - squadra;
 - rosa;
@@ -43,6 +44,15 @@ Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `style.css`, 
 5. **PDF dell'allenamento:** stampa o "Salva come PDF" con barra dei tempi, esercizi descritti, materiale da preparare e spazio per le note.
 6. **Esercizi "Miei":** campo per un link video.
 7. **Avviso "Nuova versione disponibile"** con pulsante Aggiorna.
+
+**Novità della v4:**
+1. **Schemi grafici degli esercizi** in stile lavagna: campo a strisce, squadre A (blu), B (rossa), jolly (giallo), portiere, mister, coni, palloni, sagome, porticine, porte, scalette, zone; passaggio (rosso continuo), movimento (nero tratteggiato), conduzione (nero ondulato).
+   - 40 schemi pronti: tutti gli esercizi di Attivazione (a01-a12), Passaggio e controllo (p01-p14), Possesso e rondo (r01-r14).
+   - Anteprima nella lista esercizi e schema grande nella scheda.
+   - **Editor** per gli esercizi "Miei": 3 tipi di campo, 16 strumenti, frecce anche curve seguendo il dito, lettere sui giocatori, annulla, svuota. "Copia nei Miei" copia anche lo schema.
+2. **Nuovo PDF** in stile scheda professionale: tabella orari (Tempo · Fase · Titolo · Min), schema a sinistra e testo a destra per ogni esercizio, inizio e durata di ogni blocco, materiale, note.
+3. **Campionato (Tuttocampo):** in Partite → 🏆 Campionato, con i widget ufficiali di classifica, risultati e marcatori; scorciatoia in Home.
+4. **Aggiornamenti:** in Home i pulsanti "Cerca aggiornamenti" e "Forza aggiornamento" (svuota la cache e ricarica senza toccare i dati).
 
 ## Da fare (in ordine)
 1. **Account e squadra condivisa:** registrazione, ingresso in una squadra esistente, ruoli (allenatore, allenatore in seconda, preparatore atletico, preparatore dei portieri, match analyst, dirigente) e permessi scelti dall'allenatore. Richiede un servizio online (proposta: Supabase). Comprende la sincronizzazione tra PC e cellulare, più squadre, l'archivio delle stagioni e lo storico delle annate.
