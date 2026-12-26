@@ -4,43 +4,48 @@
 App per allenatori e match analyst di calcio. È una web app installabile (PWA) che funziona su PC, iPhone e Android ed è pubblicata su GitHub Pages (repository `pitchlab`).
 - Lingua: solo italiano.
 - Colori "Campo notturno": verde #16A34A, lime #A3E635, grafite #0F172A, bianco.
-- I dati restano sul dispositivo (localStorage, chiave `pitchlab_data_v1`), con backup esportabile e importabile in JSON.
+- I dati restano sul dispositivo (localStorage, chiave `pitchlab_data_v1`), con backup JSON esportabile e importabile.
+
+## Come riprendere il lavoro
+Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `style.css`, `index.html`, `sw.js` e questo file. Se la chat non accetta `.js` o `.md`, aggiungere `.txt` al nome.
 
 ## File
 | File | Contenuto |
 |---|---|
-| index.html | Struttura, barra in alto, menu in basso |
-| style.css | Tutta la grafica |
-| app.js | Tutta la logica dell'app (modulo Allenatore) |
-| exercises.js | Libreria di 158 esercizi e 16 allenamenti pronti |
-| sw.js | Funzionamento offline (alzare la versione della cache a ogni aggiornamento, ora `pitchlab-v2`) |
-| manifest.json, logo.svg, icon-192.png, icon-512.png, apple-touch-icon.png | Icona e installazione |
+| index.html | Struttura, barra in alto, menu in basso, area di stampa |
+| style.css | Grafica, compresa la grafica del PDF |
+| app.js | Tutta la logica dell'app |
+| exercises.js | 158 esercizi e 16 allenamenti pronti |
+| sw.js | Funzionamento offline: alzare la versione della cache a ogni aggiornamento (ora `pitchlab-v3`) |
+| manifest.json, logo.svg, icon-192.png, icon-512.png, apple-touch-icon.png | Icona e installazione (non cambiano) |
 
-## Stato: versione 2, modulo Allenatore completo
-1. **Squadra**: nome, categoria scelta da elenco, stagione, allenatore.
-2. **Rosa**: giocatori con numero, ruolo principale, ruoli da provare, piede, stato (disponibile, infortunato, squalificato, non disponibile) e note; filtri per reparto e ricerca.
-3. **Scheda giocatore**:
-   - 10 caratteristiche da 1 a 10 con grafico radar;
-   - 11 test atletici con storico, record, andamento e grafico;
-   - presenze in percentuale, voto medio e storico delle valutazioni.
-4. **Test di squadra**: inserimento di un test per tutta la rosa in una sola schermata.
-5. **Allenamenti**:
-   - si creano da allenamento pronto (filtrabile per fase e obiettivo) oppure da zero;
-   - modalità ibrida: libreria più esercizi "Miei";
-   - 4 sezioni (Attivazione, Parte centrale, Partita a tema, Defaticamento) con durata modificabile, ordine e totale automatico;
-   - note, duplica ed elimina.
-6. **Presenze** per allenamento: P (presente), A (assente), G (giustificato), I (infortunato), più il pulsante "Tutti presenti".
-7. **Valutazioni** per allenamento: voto da 4 a 10, ruolo provato con esito, nota.
-8. **Esercizi**: libreria con ricerca e filtri per 13 categorie; esercizi personali con etichetta "Miei" (creare, modificare, eliminare, copiare dalla libreria).
-9. **Partite**:
-   - avversario, data, casa o trasferta, competizione, risultato;
-   - moduli a 11, 9, 7 e 5 giocatori;
-   - formazione sul campo toccando le posizioni, panchina, note;
-   - condivisione della formazione come immagine.
-10. **Home**: prossimo allenamento, prossima partita, presenze delle ultime 5 sedute, indisponibili, azioni rapide, backup.
+## Stato: versione 3
+**Dalla v2:**
+- squadra;
+- rosa;
+- scheda giocatore (caratteristiche con radar, test, presenze, valutazioni);
+- test di squadra;
+- allenamenti pronti, personalizzati o ibridi con esercizi "Miei";
+- presenze e valutazioni;
+- libreria esercizi;
+- partite con formazione e immagine da condividere;
+- Home con backup.
 
-## Prossimi passi possibili
-- Modulo Match Analyst: eventi della partita con timestamp e video, statistiche per giocatore.
-- Disegno della lavagna tattica per gli esercizi.
-- Statistiche stagionali (minuti giocati, gol, ammonizioni).
-- Esportazione PDF dell'allenamento.
+**Novità della v3:**
+1. **Indisponibili:** rientro previsto e motivo; avviso quando la data di rientro è superata; visibili in Rosa, Home, scheda giocatore e scelta della formazione.
+2. **Partita con 4 schede:**
+   - **Formazione:** giocatori trascinabili, numeri di maglia per singola partita (anche automatici), panchina, note.
+   - **Avversari:** secondo campo con modulo, posizioni, numero e nome degli avversari, note.
+   - **Tattica:** lavagna con le due squadre e tre fasi (Base, In possesso, Non possesso), ognuna con posizioni e frecce proprie; frecce in 4 colori, continue (passaggio) o tratteggiate (movimento); immagine da condividere.
+   - **Gara:** durata, giornata, risultato, sostituzioni, gol con assist, cartellini, minutaggio automatico; a un rosso si può segnare subito il giocatore come squalificato.
+3. **Concludi e archivia partita**, con la giornata. Le partite si dividono tra "In programma" e "Archiviate"; quelle passate e non concluse sono segnate "Da concludere".
+4. **Scheda giocatore → Partite:** presenze, partite da titolare, minuti, gol, assist, gialli, rossi, minuti a partita.
+5. **PDF dell'allenamento:** stampa o "Salva come PDF" con barra dei tempi, esercizi descritti, materiale da preparare e spazio per le note.
+6. **Esercizi "Miei":** campo per un link video.
+7. **Avviso "Nuova versione disponibile"** con pulsante Aggiorna.
+
+## Da fare (in ordine)
+1. **Account e squadra condivisa:** registrazione, ingresso in una squadra esistente, ruoli (allenatore, allenatore in seconda, preparatore atletico, preparatore dei portieri, match analyst, dirigente) e permessi scelti dall'allenatore. Richiede un servizio online (proposta: Supabase). Comprende la sincronizzazione tra PC e cellulare, più squadre, l'archivio delle stagioni e lo storico delle annate.
+2. **Esercizi:** schemi grafici con una lavagna disegnabile; schemi pronti per gli esercizi della libreria, a gruppi; video tramite link.
+3. **Classifica:** inserimento manuale, oppure incollando la classifica copiata da Tuttocampo (serve un esempio del testo copiato).
+4. **Match Analyst:** eventi con timestamp e video, statistiche per giocatore.
