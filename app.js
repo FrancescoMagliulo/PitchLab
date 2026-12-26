@@ -1,4 +1,4 @@
-/* PitchLab – Modulo Allenatore v4 */
+/* PitchLab – Modulo Allenatore v4.5 */
 (function(){
 'use strict';
 const KEY='pitchlab_data_v1';
@@ -74,7 +74,7 @@ const S={tab:data.team?'home':'rosa',page:null,sub:'',filtro:'TUTTI',cerca:'',ex
 const view=$('#view'),sheet=$('#sheet'),sheetBox=$('#sheetBox');
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800);}
 function openSheet(h){sheetBox.innerHTML=h;sheet.classList.remove('hidden');document.body.style.overflow='hidden';sheetBox.scrollTop=0;}
-function closeSheet(){sheet.classList.add('hidden');sheetBox.innerHTML='';document.body.style.overflow='';S.picker=null;if(S.dg)S.dg=null;dgDrag=null;}
+function closeSheet(){S.crop=null;sheet.classList.add('hidden');sheetBox.innerHTML='';document.body.style.overflow='';S.picker=null;if(S.dg)S.dg=null;dgDrag=null;}
 const head=(t)=>`<div class="sheet-head"><h3>${t}</h3><button type="button" class="x" data-action="close" aria-label="Chiudi">✕</button></div>`;
 function go(tab){S.tab=tab;S.page=null;render();window.scrollTo(0,0);}
 function openPage(k,id,sub){S.page={k,id};S.sub=sub||'';try{history.pushState({pl:1},'');}catch(e){}render();window.scrollTo(0,0);}
@@ -132,7 +132,7 @@ ${data.team.tc&&(data.team.tc.cl||data.team.tc.ri)?`<div class="card click" data
 <div class="quick"><button type="button" data-action="newTraining">📋<span>Nuovo allenamento</span></button><button type="button" data-action="newMatch">🏟️<span>Nuova partita</span></button><button type="button" data-action="newPlayer">👤<span>Nuovo giocatore</span></button><button type="button" data-action="teamTest">⏱️<span>Test di squadra</span></button></div>
 ${out.length?`<h2>Indisponibili</h2>`+out.map(p=>`<div class="player" data-action="openPlayer" data-id="${p.id}" role="button" tabindex="0"><div class="num ${ruolo(p.role).r}">${esc(p.number||'–')}</div><div class="pinfo"><div class="pname">${esc(pName(p))}</div><div class="prole">${esc(ruolo(p.role).n)}${backTxt(p)}</div></div><span class="st ${p.status}">${STATI[p.status]}</span></div>`).join(''):''}
 <h2>Backup dati</h2><div class="card"><p class="mut" style="margin-top:0">I dati sono salvati solo su questo dispositivo. Esporta un backup ogni tanto per non perderli o per spostarli su un altro dispositivo.</p>
-<div class="row wrap"><button type="button" class="btn sec" data-action="backupExp">📤 Esporta backup</button><button type="button" class="btn sec" data-action="backupImp">📥 Importa backup</button></div></div><h2>Aggiornamenti</h2><div class="card"><div class="row wrap"><button type="button" class="btn sec" data-action="checkUpd">🔄 Cerca aggiornamenti</button><button type="button" class="btn sec" data-action="forceUpd">🧹 Forza aggiornamento</button></div><p class="mut small" style="margin-bottom:0">“Forza aggiornamento” ricarica l'app dai file più recenti, senza toccare i tuoi dati.</p></div><p class="mut small center">PitchLab v4</p>`;}
+<div class="row wrap"><button type="button" class="btn sec" data-action="backupExp">📤 Esporta backup</button><button type="button" class="btn sec" data-action="backupImp">📥 Importa backup</button></div></div><h2>Aggiornamenti</h2><div class="card"><div class="row wrap"><button type="button" class="btn sec" data-action="checkUpd">🔄 Cerca aggiornamenti</button><button type="button" class="btn sec" data-action="forceUpd">🧹 Forza aggiornamento</button></div><p class="mut small" style="margin-bottom:0">“Forza aggiornamento” ricarica l'app dai file più recenti, senza toccare i tuoi dati.</p></div><p class="mut small center">PitchLab v4.5</p>`;}
 
 /* ---------- ROSA ---------- */
 function pRosa(){const t=data.team,P=data.players,cnt=r=>P.filter(p=>ruolo(p.role).r===r).length;
@@ -231,7 +231,8 @@ function pAllen(){const td=today(),next=S.trWhen==='next';
 <div class="mut small">${t.items.length} esercizi · ${trDur(t)} min${t.phase?' · '+esc(t.phase):''}${c.n?' · presenti '+c.p+'/'+c.n:''}</div></div>`;}).join('');
  return h+`<button type="button" class="fab" data-action="newTraining">+ Allenamento</button>`;}
 function newTrainingSheet(){openSheet(head('Nuovo allenamento')+`<div class="choice" data-action="tplList"><div class="ci">📦</div><div><b>Allenamento pronto</b><div class="mut small">Scegli tra ${TPL.length} sedute già fatte in base alla fase e all'obiettivo. Poi puoi modificarla come vuoi (ibrido).</div></div></div>
-<div class="choice" data-action="blankTraining"><div class="ci">✏️</div><div><b>Crea il tuo allenamento</b><div class="mut small">Parti da zero e scegli gli esercizi dalla libreria (${LIB.length}) e dai tuoi esercizi “Miei”, oppure creane di nuovi.</div></div></div>`);}
+<div class="choice" data-action="blankTraining"><div class="ci">✏️</div><div><b>Crea il tuo allenamento</b><div class="mut small">Parti da zero e scegli gli esercizi dalla libreria (${LIB.length}) e dai tuoi esercizi “Miei”, oppure creane di nuovi.</div></div></div>
+<div class="choice" data-action="importPdf"><div class="ci">📄</div><div><b>Importa da PDF</b><div class="mut small">Carica un allenamento in PDF: PitchLab riconosce gli esercizi, li salva nei tuoi “Miei” con le immagini e crea la seduta.</div></div></div>`);}
 function tplListSheet(){openSheet(head('Allenamenti pronti')+`<div class="grid2"><div><label for="tplPhase">Fase</label><select id="tplPhase" data-change="tplF"><option value="">Tutte</option>${FASI.map(f=>`<option ${S.tplPhase===f?'selected':''}>${f}</option>`).join('')}</select></div>
 <div><label for="tplGoal">Obiettivo</label><select id="tplGoal" data-change="tplF"><option value="">Tutti</option>${OBIETTIVI.map(f=>`<option ${S.tplGoal===f?'selected':''}>${f}</option>`).join('')}</select></div></div><div id="tplList" style="margin-top:12px">${tplItems()}</div>`);}
 function tplItems(){const L=TPL.filter(t=>(!S.tplPhase||t.phase===S.tplPhase)&&(!S.tplGoal||t.goal===S.tplGoal));
@@ -258,7 +259,7 @@ function pgTraining(){const t=data.trainings.find(x=>x.id===S.page.id);if(!t)ret
 <div class="ibtn"><button type="button" data-action="itemMove" data-uid="${i.uid}" data-v="-1" ${idx===0?'disabled':''} aria-label="Su">▲</button><button type="button" data-action="itemMove" data-uid="${i.uid}" data-v="1" ${idx===I.length-1?'disabled':''} aria-label="Giù">▼</button><button type="button" data-action="itemDel" data-uid="${i.uid}" aria-label="Rimuovi">✕</button></div></div>`;}).join('')+
    `<button type="button" class="addbtn" data-action="addEx" data-v="${k}">+ Aggiungi esercizio</button></div>`;});
   h+=`<label for="trNotes">Note dell'allenamento</label><textarea id="trNotes" rows="3" data-change="trNotes" placeholder="Obiettivi, osservazioni, materiale da preparare…">${esc(t.notes)}</textarea>
-<div class="row wrap" style="margin-top:14px"><button type="button" class="btn" data-action="printTraining">🖨️ PDF</button><button type="button" class="btn sec" data-action="dupTraining" data-id="${t.id}">📄 Duplica</button><button type="button" class="btn danger" data-action="delTraining" data-id="${t.id}">🗑️ Elimina</button></div>`;}
+<div class="row wrap" style="margin-top:14px"><button type="button" class="btn" data-action="printTraining">📄 Crea PDF</button><button type="button" class="btn sec" data-action="dupTraining" data-id="${t.id}">📄 Duplica</button><button type="button" class="btn danger" data-action="delTraining" data-id="${t.id}">🗑️ Elimina</button></div>`;}
  else if(S.sub==='pres'){const P=sortedPlayers();if(!P.length)return h+`<div class="empty"><p>Aggiungi prima i giocatori nella Rosa.</p></div>`;
   h+=`<div class="row wrap" style="margin-bottom:12px"><button type="button" class="btn sm" data-action="allPresent">✅ Tutti presenti</button><span class="mut small">P = presente · A = assente · G = giustificato · I = infortunato</span></div>`+
   P.map(p=>{const v=t.att[p.id]||'';return `<div class="prow"><span class="num sm ${ruolo(p.role).r}">${esc(p.number||'–')}</span><span class="grow pn">${esc(pName(p))}</span><div class="pbtns">${Object.keys(PRES).map(k=>`<button type="button" class="pb ${k} ${v===k?'on':''}" data-action="att" data-pid="${p.id}" data-v="${k}" title="${PRES[k]}">${k}</button>`).join('')}</div></div>`;}).join('');}
@@ -294,11 +295,11 @@ function pEsercizi(){const mine=data.exercises.length;
 function exItems(){const q=S.exQ.trim().toLowerCase(),c=S.exCat;
  const L=allEx().filter(e=>(c==='ALL'||(c==='MINE'?e.mine:e.cat===c))&&(!q||e.title.toLowerCase().includes(q)||(e.desc||'').toLowerCase().includes(q)));
  if(!L.length)return `<div class="empty"><div class="big">📚</div><p>${c==='MINE'?'Non hai ancora esercizi tuoi. Creane uno con il pulsante qui sotto.':'Nessun esercizio trovato.'}</p></div>`;
- return `<p class="mut small">${L.length} esercizi</p>`+L.map(e=>`<div class="card click excard" data-action="viewEx" data-id="${esc(e.id)}"><div class="row" style="justify-content:space-between"><div class="kicker">${esc(CATS[e.cat]||'')}</div>${e.mine?'<span class="mine">Miei</span>':''}</div><div class="exrow"><div class="grow"><div class="ctitle">${esc(e.title)}</div><div class="mut small">⏱️ ${e.dur} min · 👥 ${esc(e.players)} · Intensità ${intDots(e.int)}</div></div>${getDiag(e)?`<div class="exthumb">${diagHTML(e,{id:'t'+e.id})}</div>`:''}</div></div>`).join('');}
+ return `<p class="mut small">${L.length} esercizi</p>`+L.map(e=>`<div class="card click excard" data-action="viewEx" data-id="${esc(e.id)}"><div class="row" style="justify-content:space-between"><div class="kicker">${esc(CATS[e.cat]||'')}</div>${e.mine?'<span class="mine">Miei</span>':''}</div><div class="exrow"><div class="grow"><div class="ctitle">${esc(e.title)}</div><div class="mut small">⏱️ ${e.dur} min · 👥 ${esc(e.players)} · Intensità ${intDots(e.int)}</div></div>${hasVis(e)?`<div class="exthumb">${visHTML(e,'t')}</div>`:''}</div></div>`).join('');}
 function exDetail(id,keep){const e=getEx(id);if(!e){toast('Esercizio non trovato');return;}
  openSheet(head(esc(e.title))+`<div class="row wrap" style="gap:6px;margin:6px 0 12px"><span class="badge g">${esc(CATS[e.cat]||'')}</span>${e.mine?'<span class="mine">Miei</span>':''}</div>
-${getDiag(e)?`<div class="dgbox">${diagHTML(e,{id:'d'+e.id})}</div>`:(e.mine?'':'<p class="mut small">🎨 Lo schema di questo esercizio arriverà con i prossimi aggiornamenti.</p>')}
-${e.mine?`<button type="button" class="btn sec full" data-action="dgEdit" data-id="${e.id}" style="margin-bottom:12px">✏️ ${getDiag(e)?'Modifica lo schema':'Disegna lo schema'}</button>`:''}
+${hasVis(e)?`<div class="dgbox">${visHTML(e,'d')}</div>`:(e.mine?'':'<p class="mut small">🎨 Lo schema di questo esercizio arriverà con i prossimi aggiornamenti.</p>')}
+${e.mine?`<div class="row wrap" style="margin-bottom:12px">${exImg(e)?`<button type="button" class="btn sec sm" data-action="imgPick" data-id="${e.id}">🖼️ Cambia immagine</button><button type="button" class="btn sec sm" data-action="imgDel" data-id="${e.id}">✕ Rimuovi immagine</button>`:`<button type="button" class="btn sec sm" data-action="dgEdit" data-id="${e.id}">✏️ ${getDiag(e)?'Modifica lo schema':'Disegna lo schema'}</button><button type="button" class="btn sec sm" data-action="imgPick" data-id="${e.id}">🖼️ Carica immagine</button>`}</div>`:''}
 <div class="stats three"><div class="stat"><b>${e.dur}'</b><small>Durata</small></div><div class="stat"><b style="font-size:15px">${esc(e.players)}</b><small>Giocatori</small></div><div class="stat"><b>${intDots(e.int)}</b><small>Intensità</small></div></div>
 <div class="desc">${esc(e.desc).split('\n').map(l=>{const m=l.match(/^(Organizzazione|Svolgimento|Varianti):\s*(.*)$/);return m?`<p><b class="lime">${m[1]}</b><br>${m[2]}</p>`:`<p>${l}</p>`;}).join('')}</div>
 ${e.mat?`<p><b class="lime">Materiale</b><br>${esc(e.mat)}</p>`:''}${e.video?`<a class="btn sec full" href="${esc(e.video)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px">▶️ Guarda il video</a>`:''}
@@ -557,6 +558,222 @@ document.addEventListener('pointerup',()=>{if(!dgDrag||!S.dg)return;const d=dgDr
  if(d.k==='zone'&&(Math.abs(d.o.x2-d.o.x1)<4||Math.abs(d.o.y2-d.o.y1)<4)){it.splice(it.indexOf(d.o),1);S.dg.hist.pop();}
  dgRefresh();});
 
+/* ---------- IMMAGINI (IndexedDB) ---------- */
+const IMG={};
+const IDB={_p:null,
+ db(){if(!this._p)this._p=new Promise((res,rej)=>{if(!window.indexedDB){rej(new Error('noidb'));return;}const r=indexedDB.open('pitchlab_img',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});return this._p;},
+ tx(mode,fn){return this.db().then(db=>new Promise((res,rej)=>{const t=db.transaction('img',mode),st=t.objectStore('img');const out=fn(st);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error);}));},
+ put(k,v){IMG[k]=v;return this.tx('readwrite',s=>s.put(v,k)).catch(()=>{});},
+ del(k){delete IMG[k];return this.tx('readwrite',s=>s.delete(k)).catch(()=>{});},
+ all(){return this.db().then(db=>new Promise(res=>{const o={};const t=db.transaction('img','readonly');const c=t.objectStore('img').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){o[cur.key]=cur.value;cur.continue();}else res(o);};c.onerror=()=>res(o);})).catch(()=>({}));}};
+function loadImgs(){IDB.all().then(o=>{Object.assign(IMG,o);if(Object.keys(o).length)render();});}
+function fileToImg(file,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(shrink(im,max||1100));};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'));};im.src=u;});}
+function shrink(src,max,crop){const sw=crop?crop.w:(src.naturalWidth||src.width),sh=crop?crop.h:(src.naturalHeight||src.height),k=Math.min(1,max/Math.max(sw,sh));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,crop?crop.x:0,crop?crop.y:0,sw,sh,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.82);}
+function exImg(e){return e&&e.img&&IMG[e.img]?IMG[e.img]:null;}
+function visHTML(e,pre){const im=exImg(e);if(im)return `<img class="dgimg" src="${im}" alt="Immagine dell'esercizio">`;return diagHTML(e,{id:pre+e.id});}
+const hasVis=e=>!!(exImg(e)||getDiag(e));
+function pickImage(eid){const i=document.createElement('input');i.type='file';i.accept='image/*';i.addEventListener('change',async()=>{const f=i.files&&i.files[0];if(!f)return;
+ try{const url=await fileToImg(f,1100);const e=data.exercises.find(x=>x.id===eid);if(!e)return;const k=e.img||('im'+uid());await IDB.put(k,url);e.img=k;save();closeSheet();render();exDetail(eid);toast('Immagine salvata ✅');}catch(err){toast('Immagine non valida');}});i.click();}
+/* ---------- PDF (generato in app, funziona anche da cellulare) ---------- */
+const PW=1240,PH=1754,PM=64,FONT='-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const SCOL={A:'#F59E0B',C:'#16A34A',P:'#2563EB',D:'#64748B'};
+function loadImage(src){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=src;});}
+function svgImage(d,id){let s=DG.svg(d,{id});s=s.replace('<svg ','<svg width="960" height="600" ');return loadImage('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s));}
+function wrapT(x,txt,w){const out=[];String(txt||'').split('\n').forEach(par=>{const words=par.split(/\s+/).filter(Boolean);let line='';words.forEach(wd=>{const t=line?line+' '+wd:wd;if(x.measureText(t).width>w&&line){out.push(line);line=wd;}else line=t;});out.push(line);});return out;}
+function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath();}
+function descParts(e){const P={org:[],svo:[],reg:[],var:[],free:[]};String(e.desc||'').split('\n').forEach(l=>{const m=l.match(/^(Organizzazione|Preparazione|Svolgimento|Regole|Varianti):\s*(.*)$/);if(!m){if(l.trim())P.free.push(l.trim());return;}const k={Organizzazione:'org',Preparazione:'org',Svolgimento:'svo',Regole:'reg',Varianti:'var'}[m[1]];P[k].push(m[2]);});return P;}
+async function buildTrainingPDF(t){
+ const INT=['','Bassa','Media','Alta'];const toMin=s=>{const m=String(s||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;},hhmm=v=>pad(Math.floor(v/60)%24)+':'+pad(v%60);
+ const st=toMin(t.time);let cum=0;const rows=[];SECS.forEach(([k])=>t.items.filter(i=>i.sec===k).forEach(i=>{const e=getEx(i.ex),d=Number(i.dur)||0;rows.push({i,e,from:cum,to:cum+d,d});cum+=d;}));
+ const when=r=>st!=null?hhmm(st+r.from)+' – '+hhmm(st+r.to):r.from+"' – "+r.to+"'";
+ for(const r of rows){if(!r.e)continue;const im=exImg(r.e);r.vis=im?await loadImage(im):(getDiag(r.e)?await svgImage(getDiag(r.e),'p'+r.i.uid):null);}
+ const pages=[];let c,x,y;
+ const newPage=()=>{c=document.createElement('canvas');c.width=PW;c.height=PH;x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,PW,PH);pages.push(c);
+  if(pages.length>1){x.fillStyle='#0F172A';x.fillRect(0,0,PW,70);x.font='800 30px '+FONT;x.fillStyle='#fff';x.textBaseline='middle';x.fillText('Pitch',PM,36);const w=x.measureText('Pitch').width;x.fillStyle='#A3E635';x.fillText('Lab',PM+w,36);
+   x.font='600 20px '+FONT;x.fillStyle='#CBD5E1';x.textAlign='right';x.fillText((t.title||'Allenamento').slice(0,60)+' · '+fmtD(t.date),PW-PM,36);x.textAlign='left';y=100;}x.textBaseline='alphabetic';};
+ newPage();
+ /* intestazione */
+ x.fillStyle='#0F172A';x.fillRect(0,0,PW,300);x.fillStyle='#16A34A';x.fillRect(0,300,PW,8);
+ x.font='800 56px '+FONT;x.fillStyle='#fff';x.fillText('Pitch',PM,96);let w=x.measureText('Pitch').width;x.fillStyle='#A3E635';x.fillText('Lab',PM+w,96);
+ x.font='500 22px '+FONT;x.fillStyle='#CBD5E1';x.fillText((data.team.name+' · '+data.team.category+(data.team.coach?' · Mister '+data.team.coach:'')).slice(0,80),PM,134);
+ x.textAlign='right';x.font='500 24px '+FONT;x.fillStyle='#E2E8F0';const dl=fmtD(t.date,true);x.fillText(dl.charAt(0).toUpperCase()+dl.slice(1),PW-PM,70);if(t.time){x.font='800 44px '+FONT;x.fillStyle='#A3E635';x.fillText('ore '+t.time,PW-PM,120);}x.textAlign='left';
+ x.font='800 46px '+FONT;x.fillStyle='#fff';wrapT(x,t.title||'Allenamento',PW-2*PM).slice(0,2).forEach((l,i)=>x.fillText(l,PM,212+i*52));
+ const sub=[t.phase,t.goal].filter(Boolean).join(' · ');if(sub){x.font='500 22px '+FONT;x.fillStyle='#94A3B8';x.fillText(sub,PM,276);}
+ /* box riassunto */
+ const pres=Object.values(t.att).filter(v=>v==='P').length,ints=rows.filter(r=>r.e).map(r=>Number(r.e.int)||2),avgI=ints.length?ints.reduce((a,b)=>a+b,0)/ints.length:0;
+ const boxes=[['DURATA',cum+' min'],['ESERCIZI',String(rows.length)],['PRESENTI',pres?String(pres):'—'],['INTENSITÀ',avgI?INT[Math.round(avgI)]:'—']];const bw=(PW-2*PM-3*18)/4;
+ boxes.forEach((b,i)=>{const bx=PM+i*(bw+18);rr(x,bx,336,bw,92,14);x.fillStyle='#F1F5F9';x.fill();x.fillStyle='#64748B';x.font='700 16px '+FONT;x.fillText(b[0],bx+20,368);x.fillStyle='#0F172A';x.font='800 34px '+FONT;x.fillText(b[1],bx+20,412);});
+ y=476;
+ /* linea del tempo */
+ x.fillStyle='#16A34A';x.font='800 20px '+FONT;x.fillText('LINEA DEL TEMPO',PM,y);y+=20;
+ const tw=PW-2*PM,base=y+96;let tx=PM;
+ if(cum>0)rows.forEach(r=>{const ww=Math.max(6,tw*r.d/cum-4),hh=[0,34,62,92][(r.e&&r.e.int)||2];rr(x,tx,base-hh,ww,hh,6);x.fillStyle=SCOL[r.i.sec];x.fill();tx+=tw*r.d/cum;});
+ x.fillStyle='#CBD5E1';x.fillRect(PM,base+2,tw,3);
+ x.font='600 15px '+FONT;x.fillStyle='#475569';tx=PM;let lastX=-99;rows.forEach(r=>{if(tx-lastX>70){x.fillText(st!=null?hhmm(st+r.from):r.from+"'",tx,base+24);lastX=tx;}tx+=cum?tw*r.d/cum:0;});
+ x.textAlign='right';x.fillText(st!=null?hhmm(st+cum):cum+"'",PW-PM,base+24);x.textAlign='left';
+ let lx=PM;SECS.forEach(([k,l])=>{if(!rows.some(r=>r.i.sec===k))return;x.fillStyle=SCOL[k];rr(x,lx,base+40,16,16,4);x.fill();x.fillStyle='#334155';x.font='600 16px '+FONT;x.fillText(l,lx+24,base+54);lx+=x.measureText(l).width+56;});
+ x.fillStyle='#94A3B8';x.font='500 14px '+FONT;x.textAlign='right';x.fillText('altezza = intensità',PW-PM,base+54);x.textAlign='left';
+ y=base+90;
+ /* programma */
+ x.fillStyle='#16A34A';x.font='800 20px '+FONT;x.fillText('PROGRAMMA',PM,y);y+=14;
+ rows.forEach((r,i)=>{if(i%2===0){x.fillStyle='#F8FAFC';x.fillRect(PM,y,tw,40);}x.fillStyle=SCOL[r.i.sec];x.fillRect(PM,y,6,40);
+  x.fillStyle='#0F172A';x.font='700 18px '+FONT;x.fillText(when(r),PM+20,y+27);x.fillStyle='#64748B';x.font='600 16px '+FONT;x.fillText(SECS.find(s=>s[0]===r.i.sec)[1],PM+210,y+27);
+  x.fillStyle='#0F172A';x.font='600 18px '+FONT;let tt=r.e?r.e.title:'Esercizio eliminato';while(x.measureText(tt).width>tw-470&&tt.length>4)tt=tt.slice(0,-2);x.fillText(tt===(r.e?r.e.title:'Esercizio eliminato')?tt:tt+'…',PM+380,y+27);
+  x.textAlign='right';x.font='800 18px '+FONT;x.fillText(r.d+"'",PW-PM-14,y+27);x.textAlign='left';y+=40;if(y>PH-120){newPage();}});
+ y+=30;
+ /* schede esercizi */
+ const secCount={};rows.forEach(r=>{secCount[r.i.sec]=(secCount[r.i.sec]||0)+1;});const secIdx={};
+ rows.forEach((r,n)=>{const e=r.e;if(!e)return;secIdx[r.i.sec]=(secIdx[r.i.sec]||0)+1;
+  const LW=520,RX=PM+LW+36,RW=PW-PM-RX-20;const P=descParts(e);const blocks=[];
+  if(P.org.length)blocks.push(['ORGANIZZAZIONE',P.org.join('\n')]);if(P.svo.length||P.free.length)blocks.push(['SVOLGIMENTO',P.svo.concat(P.free).join('\n')]);if(P.reg.length)blocks.push(['REGOLE',P.reg.join('\n')]);if(P.var.length)blocks.push(['VARIANTI',P.var.join('\n')]);
+  x.font='400 19px '+FONT;let lines=[];blocks.forEach(b=>{lines.push({h:b[0]});wrapT(x,b[1],RW).forEach(l=>lines.push({t:l}));lines.push({gap:1});});
+  const textH=lines.reduce((s,l)=>s+(l.h?30:l.gap?10:27),0);
+  x.font='500 17px '+FONT;const matL=e.mat?wrapT(x,'Materiale: '+e.mat,LW-40):[];
+  const visH=r.vis?Math.round(LW*(r.vis.height/r.vis.width||0.625)):0;const leftH=(r.vis?Math.min(visH,420):150)+20+3*30+matL.length*24;
+  let bodyH=Math.max(leftH,textH+70)+30;const maxBody=PH-200-96;if(bodyH>maxBody){const keep=Math.floor((maxBody-100)/27);lines=lines.slice(0,keep);lines.push({t:'…'});bodyH=maxBody;}
+  const cardH=96+bodyH;if(y+cardH>PH-80)newPage();
+  const X0=PM,Y0=y,col=SCOL[r.i.sec];
+  rr(x,X0,Y0,tw,cardH,18);x.fillStyle='#fff';x.fill();x.strokeStyle='#E2E8F0';x.lineWidth=2;x.stroke();
+  x.save();rr(x,X0,Y0,tw,84,18);x.clip();x.fillStyle=col;x.fillRect(X0,Y0,tw,84);x.restore();x.fillStyle=col;x.fillRect(X0,Y0+60,tw,24);
+  x.beginPath();x.arc(X0+46,Y0+42,24,0,Math.PI*2);x.fillStyle='#fff';x.fill();x.fillStyle=col;x.font='800 24px '+FONT;x.textAlign='center';x.fillText(String(n+1),X0+46,Y0+51);x.textAlign='left';
+  x.fillStyle='rgba(255,255,255,.85)';x.font='700 15px '+FONT;x.fillText((SECS.find(s=>s[0]===r.i.sec)[1]+' '+secIdx[r.i.sec]+'/'+secCount[r.i.sec]+'  ·  '+when(r)).toUpperCase(),X0+86,Y0+32);
+  x.fillStyle='#fff';x.font='800 27px '+FONT;let ttl=e.title;while(x.measureText(ttl).width>tw-260&&ttl.length>4)ttl=ttl.slice(0,-2);x.fillText(ttl===e.title?ttl:ttl+'…',X0+86,Y0+66);
+  x.textAlign='right';x.font='800 40px '+FONT;x.fillText(r.d+"'",X0+tw-26,Y0+60);x.textAlign='left';
+  let ly=Y0+104;
+  if(r.vis){const vh=Math.min(visH,420),vw=Math.round(vh*(r.vis.width/r.vis.height));x.save();rr(x,X0+20,ly,vw,vh,12);x.clip();x.drawImage(r.vis,X0+20,ly,vw,vh);x.restore();ly+=vh+20;}
+  else{rr(x,X0+20,ly,LW,130,12);x.strokeStyle='#CBD5E1';x.setLineDash([8,6]);x.stroke();x.setLineDash([]);x.fillStyle='#94A3B8';x.font='500 18px '+FONT;x.textAlign='center';x.fillText('Schema non disponibile',X0+20+LW/2,ly+72);x.textAlign='left';ly+=150;}
+  const kv=(k,v)=>{x.fillStyle='#64748B';x.font='700 15px '+FONT;x.fillText(k,X0+24,ly+18);x.fillStyle='#0F172A';x.font='600 19px '+FONT;x.fillText(v,X0+150,ly+18);ly+=30;};
+  kv('GIOCATORI',String(e.players||'—'));kv('DURATA',r.d+' minuti');x.fillStyle='#64748B';x.font='700 15px '+FONT;x.fillText('INTENSITÀ',X0+24,ly+18);
+  for(let k=1;k<=3;k++){x.beginPath();x.arc(X0+158+(k-1)*26,ly+12,9,0,Math.PI*2);x.fillStyle=k<=(Number(e.int)||0)?col:'#E2E8F0';x.fill();}x.fillStyle='#0F172A';x.font='600 19px '+FONT;x.fillText(INT[e.int]||'',X0+238,ly+18);ly+=34;
+  x.fillStyle='#475569';x.font='500 17px '+FONT;matL.forEach(l=>{x.fillText(l,X0+24,ly+14);ly+=24;});
+  let ry=Y0+116;lines.forEach(l=>{if(l.h){x.fillStyle=col;x.fillRect(RX,ry-14,4,18);x.fillStyle='#0F172A';x.font='800 16px '+FONT;x.fillText(l.h,RX+12,ry);ry+=30;}else if(l.gap){ry+=10;}else{x.fillStyle='#1E293B';x.font='400 19px '+FONT;x.fillText(l.t,RX,ry);ry+=27;}});
+  const ny=Y0+cardH-46;x.strokeStyle='#CBD5E1';x.lineWidth=1.5;x.setLineDash([4,6]);x.beginPath();x.moveTo(RX,ny+18);x.lineTo(X0+tw-24,ny+18);x.stroke();x.setLineDash([]);x.fillStyle='#94A3B8';x.font='600 14px '+FONT;x.fillText('NOTE DEL MISTER',RX,ny+6);
+  y+=cardH+24;});
+ /* materiale e note */
+ const mats={};rows.forEach(r=>{const e=r.e;if(e&&e.mat)e.mat.split(',').forEach(s=>{s=s.trim();if(s&&s!=='Nessuno'){const k=s.toLowerCase();mats[k]=mats[k]||s.charAt(0).toUpperCase()+s.slice(1);}});});
+ const fin=[];if(Object.keys(mats).length)fin.push(['MATERIALE DA PREPARARE',Object.values(mats).join(', ')]);if(t.notes)fin.push(['NOTE',t.notes]);
+ fin.forEach(([h,v])=>{x.font='500 19px '+FONT;const L=wrapT(x,v,tw-48);const bh=60+L.length*27;if(y+bh>PH-80)newPage();rr(x,PM,y,tw,bh,14);x.fillStyle='#F0FDF4';x.fill();x.strokeStyle='#86EFAC';x.lineWidth=2;x.stroke();
+  x.fillStyle='#15803D';x.font='800 16px '+FONT;x.fillText(h,PM+24,y+34);x.fillStyle='#14532D';x.font='500 19px '+FONT;L.forEach((l,i)=>x.fillText(l,PM+24,y+64+i*27));y+=bh+18;});
+ /* piè di pagina */
+ pages.forEach((cv,i)=>{const g=cv.getContext('2d');g.fillStyle='#94A3B8';g.font='500 15px '+FONT;g.textBaseline='alphabetic';g.fillText('Creato con PitchLab · '+data.team.name,PM,PH-30);g.textAlign='right';g.fillText('Pagina '+(i+1)+' di '+pages.length,PW-PM,PH-30);g.textAlign='left';});
+ return pdfFromCanvases(pages);}
+function pdfFromCanvases(cs){const enc=new TextEncoder(),parts=[];let len=0;const off=[];
+ const add=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length;};
+ const obj=(n,body)=>{off[n]=len;add(n+' 0 obj\n');body.forEach(add);add('\nendobj\n');};
+ add('%PDF-1.4\n');add(new Uint8Array([37,226,227,207,211,10]));
+ const n=cs.length,kids=[];for(let i=0;i<n;i++)kids.push((3+i*3)+' 0 R');
+ obj(1,['<< /Type /Catalog /Pages 2 0 R >>']);obj(2,['<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>']);
+ cs.forEach((c,i)=>{const b64=c.toDataURL('image/jpeg',0.86).split(',')[1],bin=atob(b64),jb=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)jb[k]=bin.charCodeAt(k);
+  const p=3+i*3,cn='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(p,['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+(p+2)+' 0 R >> >> /Contents '+(p+1)+' 0 R >>']);
+  obj(p+1,['<< /Length '+cn.length+' >>\nstream\n'+cn+'\nendstream']);
+  obj(p+2,['<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jb.length+' >>\nstream\n',jb,'\nendstream']);});
+ const total=3+n*3,xo=len;let xr='xref\n0 '+total+'\n0000000000 65535 f \n';for(let i=1;i<total;i++)xr+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+ add(xr+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');return new Blob(parts,{type:'application/pdf'});}
+let lastPdf=null;
+async function pdfTraining(t){toast('Creo il PDF…');try{const blob=await buildTrainingPDF(t);const name='Allenamento_'+(t.date||today())+'_'+fileSafe(t.title).slice(0,30)+'.pdf';
+ if(lastPdf)URL.revokeObjectURL(lastPdf.url);lastPdf={blob,name,url:URL.createObjectURL(blob)};window.__PL_lastPdf=lastPdf;
+ const canSh=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:'application/pdf'})]}));
+ openSheet(head('📄 PDF pronto')+`<p class="mut" style="margin-top:0">${esc(name)} · ${Math.max(1,Math.round(blob.size/1024))} KB</p>${canSh?`<button type="button" class="btn full" data-action="pdfShare">📤 Condividi o salva</button><p class="mut small">Da qui puoi mandarlo su WhatsApp, salvarlo in File o stamparlo.</p>`:''}
+<button type="button" class="btn ${canSh?'sec ':''}full" data-action="pdfDown" style="margin-top:10px">⬇️ Scarica</button><button type="button" class="btn sec full" data-action="pdfOpen" style="margin-top:10px">👁️ Apri</button>`);}
+ catch(err){console.error(err);toast('Errore nella creazione del PDF');}}
+function pdfDown(){if(!lastPdf)return;const a=document.createElement('a');a.href=lastPdf.url;a.download=lastPdf.name;document.body.appendChild(a);a.click();a.remove();toast('PDF scaricato');}
+async function pdfShare(){if(!lastPdf)return;const f=new File([lastPdf.blob],lastPdf.name,{type:'application/pdf'});try{await navigator.share({files:[f],title:lastPdf.name});}catch(e){if(!e||e.name!=='AbortError')pdfDown();}}
+/* ---------- IMPORTA ALLENAMENTO DA PDF ---------- */
+let IMP=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
+async function getPdfJs(){if(window.__pdfjs)return window.__pdfjs;const lib=await import(new URL('pdf.min.mjs',location.href).href);lib.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',location.href).href;window.__pdfjs=lib;return lib;}
+async function getOcr(lang){if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');return window.Tesseract.createWorker(lang||'ita');}
+function impProgress(msg,pct){const m=$('#impMsg'),b=$('#impBar');if(m)m.textContent=msg;if(b)b.style.width=Math.round(Math.min(100,Math.max(0,pct||0)))+'%';}
+function importPdfStart(){const i=document.createElement('input');i.type='file';i.accept='application/pdf,.pdf';i.addEventListener('change',()=>{const f=i.files&&i.files[0];if(f)importPdf(f);});i.click();}
+async function importPdf(file){
+ openSheet(head('📄 Importa da PDF')+`<p id="impMsg" class="mut">Apro il PDF…</p><div class="pbar"><i id="impBar"></i></div><p class="mut small">Il file resta sul tuo dispositivo: non viene inviato a nessuno.</p>`);
+ let pdfjs;try{pdfjs=await getPdfJs();}catch(e){impProgress('Impossibile caricare il lettore PDF. Controlla di aver caricato su GitHub i file pdf.min.mjs e pdf.worker.min.mjs.',0);return;}
+ let doc;try{doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;}catch(e){impProgress('Questo file non sembra un PDF valido.',0);return;}
+ const N=Math.min(doc.numPages,24),pages=[];
+ for(let p=1;p<=N;p++){impProgress('Leggo la pagina '+p+' di '+N+'…',p/N*40);const pg=await doc.getPage(p);const vp0=pg.getViewport({scale:1});const sc=Math.min(2,1500/Math.max(vp0.width,vp0.height));const vp=pg.getViewport({scale:sc});
+  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;
+  const tc=await pg.getTextContent();const items=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{const [a,b2,c2,d,e,f]=pdfjs.Util.transform(vp.transform,it.transform);const h=Math.hypot(c2,d)||10;return {t:it.str,x0:e/cv.width,x1:(e+it.width*sc)/cv.width,y0:(f-h)/cv.height,y1:f/cv.height};});
+  pages.push({cv,lines:groupLines(items)});}
+ const chars=pages.reduce((s,p)=>s+p.lines.reduce((a,l)=>a+l.t.length,0),0);let ocrNote='';
+ if(chars<40*N){let worker=null;try{impProgress('Il PDF contiene solo immagini: riconosco il testo (OCR)… la prima volta può servire un minuto.',42);worker=await getOcr('ita');
+   for(let p=0;p<N;p++){impProgress('Riconosco il testo: pagina '+(p+1)+' di '+N+'…',45+p/N*50);const r=await worker.recognize(pages[p].cv);const W=pages[p].cv.width,H=pages[p].cv.height;
+    const nb=o=>({x0:o.bbox.x0/W,x1:o.bbox.x1/W,y0:o.bbox.y0/H,y1:o.bbox.y1/H});
+    pages[p].lines=((r.data&&r.data.lines)||[]).filter(l=>l.text&&l.text.trim()).map(l=>Object.assign({t:l.text.replace(/\s+/g,' ').trim(),w:(l.words||[]).filter(w=>w.text&&w.text.trim()).map(w=>Object.assign({t:w.text.trim()},nb(w)))},nb(l)));}}
+  catch(e){ocrNote='Non sono riuscito a leggere il testo (serve la connessione internet per il riconoscimento). Ho creato un esercizio per pagina: completa tu titoli e descrizioni.';}
+  finally{if(worker)try{await worker.terminate();}catch(_){}}}
+ impProgress('Preparo gli esercizi…',98);
+ IMP=parseImport(pages);IMP.note=ocrNote;IMP.pages=pages;impReview();}
+function groupLines(items){items.sort((a,b)=>(a.y1-b.y1)||(a.x0-b.x0));const L=[];items.forEach(it=>{const l=L.find(z=>Math.abs(z.y1-it.y1)<0.008&&it.x0-z.x1<0.05&&it.x0>=z.x0-0.01);if(l){l.t+=(it.x0-l.x1>0.003?' ':'')+it.t;l.x1=Math.max(l.x1,it.x1);l.y0=Math.min(l.y0,it.y0);l.w.push(it);}else L.push(Object.assign({w:[it]},it));});return L.map(l=>Object.assign(l,{t:l.t.replace(/\s+/g,' ').trim()}));}
+const NOISE=/gemini notebook|setup operativo|^pagina \d+/i;
+function goodLine(t){const s=t.replace(/[^A-Za-zÀ-ÿ]/g,'');return t.length>=14&&s.length/t.length>0.62&&t.split(' ').length>=3;}
+function cleanLine(t){return t.replace(/^[^A-Za-zÀ-ÿ0-9(]+/,'').replace(/^(?:[A-Z]{1,2}\)|[|\[\]@®©]+)\s*/,'').replace(/^(?:ED|B|A|C)\s+(?=Fase|Vincolo|Trigger|Dinamica|Regol|Obiettiv)/,'').replace(/\s+[|]+$/,'').trim();}
+function secOf(t){t=t.toLowerCase();if(/attivaz|riscald/.test(t))return 'A';if(/defatic|stretch|scarico/.test(t))return 'D';if(/partita|gara\b|11v11|11 contro 11/.test(t))return 'P';return 'C';}
+function catOf(t,sec){t=t.toLowerCase();const R=[[/portier/,'POR'],[/rondo|possesso|non direzionat/,'POS'],[/dribbl|1 ?(v|contro) ?1|duell/,'DRI'],[/tiro|finalizz/,'TIR'],[/pressing|transiz/,'PRE'],[/costruz|uscita/,'COS'],[/difes|marcatur/,'DIF'],[/piazzat|corner|punizion/,'PIA'],[/atletic|forza|velocit|resistenz/,'ATL'],[/passagg|trasmission/,'PAS'],[/partita|tema|direzionat/,'SSG']];for(const [re,c] of R)if(re.test(t))return c;return sec==='A'?'ATT':sec==='D'?'DEF':sec==='P'?'SSG':'COS';}
+function libMatch(title){const tok=s=>new Set(s.toLowerCase().replace(/[^a-zà-ÿ0-9 ]/g,' ').split(' ').filter(w=>w.length>2&&!/^(con|per|del|della|dei|delle|nel|sul|tra|fra|una|uno)$/.test(w)));const A=tok(title);if(!A.size)return null;let best=null,bs=0;
+ LIB.forEach(e=>{const B=tok(e.title);let inter=0;A.forEach(w=>{if(B.has(w))inter++;});const s=inter/(A.size+B.size-inter);if(s>bs){bs=s;best=e;}});return bs>=0.5?best:null;}
+function parseImport(pages){const res={title:'',date:'',time:'',coach:'',blocks:[]};const HDR=/(blocco|esercizio|fase|parte|step)\s*(\d+)\s*[|:\-–—.]\s*(.+)/i;
+ pages.forEach((pg,pi)=>{const L=pg.lines.filter(l=>!NOISE.test(l.t));const all=L.map(l=>l.t).join('\n');
+  const dm=all.match(/data\s*:?\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/i);if(dm&&!res.date){const yy=dm[3].length===2?'20'+dm[3]:dm[3];res.date=yy+'-'+pad(dm[2])+'-'+pad(dm[1]);}
+  const om=all.match(/ora\s*:?\s*(\d{1,2})[:.](\d{2})/i);if(om&&!res.time)res.time=pad(om[1])+':'+om[2];
+  const mm=all.match(/mister\s*:\s*([A-Za-zÀ-ÿ' ]{3,40}?)(?:\s{2,}|\s+durata|\n|$)/i);if(mm&&!res.coach)res.coach=mm[1].trim();
+  if(!res.title){const tm=all.match(/(?:sessione\s+)?allenamento\s*:\s*\n?\s*([^\n]{2,50})/i);if(tm)res.title='Allenamento '+tm[1].trim();}
+  const hi=L.findIndex(l=>HDR.test(l.t));if(hi<0)return;const hl=L[hi];let ht=hl.t.match(HDR)[3].trim();let from=null,to=null;
+  const tr=ht.match(/\(\s*(\d{1,3})\s*[^\d\s\-–]{0,3}\s*[-–]\s*(\d{1,3})/)||ht.match(/(\d{1,3})\s*['’′°]\s*[-–]\s*(\d{1,3})/);if(tr){from=Number(tr[1]);to=Number(tr[2]);ht=ht.slice(0,tr.index).trim();}
+  ht=ht.replace(/[\s|(),.;:\-–]+$/,'').trim();
+  const after=L.filter((l,i)=>i>hi);const words=[];after.forEach(l=>(l.w&&l.w.length?l.w:[l]).forEach(w=>{if(/[A-Za-zÀ-ÿ]{3,}/.test(w.t))words.push(w);}));
+  const top=Math.min(0.5,hl.y1+0.02);let crop={x:0,y:top,w:1,h:0.98-top};const cxw=w=>(w.x0+w.x1)/2;
+  const R=words.filter(w=>cxw(w)>0.5),Lw=words.filter(w=>cxw(w)<0.5),pct=(a,q)=>{a=a.slice().sort((m,n)=>m-n);return a[Math.floor(q*(a.length-1))];};
+  if(words.length>=12&&R.length/words.length>=0.62){const bx=Math.max(0.3,pct(R.map(w=>w.x0),0.08)-0.015);crop={x:0.02,y:top,w:bx-0.02,h:0.97-top};}
+  else if(words.length>=12&&Lw.length/words.length>=0.62){const bx=Math.min(0.7,pct(Lw.map(w=>w.x1),0.92)+0.015);crop={x:bx,y:top,w:0.98-bx,h:0.97-top};}
+  const inCrop=w=>crop.w<0.99&&cxw(w)>=crop.x&&cxw(w)<=crop.x+crop.w&&(w.y0+w.y1)/2>=crop.y;
+  const T=after.map(l=>{if(!l.w||!l.w.length)return inCrop(l)?null:l;const k=l.w.filter(w=>!inCrop(w));if(!k.length)return null;return Object.assign({},l,{t:k.map(w=>w.t).join(' ')});}).filter(Boolean);
+  const val=re=>{for(let i=0;i<T.length;i++){const m=T[i].t.match(re);if(m)return (m[1]||'').trim()||(T[i+1]?T[i+1].t:'');}return '';};
+  const area=val(/^\W*(?:area|spazio|campo)\s*:\s*(.*)$/i),gioc=val(/^\W*giocatori\s*:\s*(.*)$/i),vol=val(/^\W*(?:volume|serie|durata)\s*:\s*(.*)$/i),mat=val(/^\W*materiale\s*:\s*(.*)$/i);
+  const desc=[];let cur='';const txtL=T.filter(l=>!/^\W*(area|spazio|campo|giocatori|volume|serie|durata|materiale)\s*:/i.test(l.t)&&!/operativo/i.test(l.t));
+  txtL.forEach(l=>{const t=cleanLine(l.t);if(!goodLine(t)&&!(cur&&/^[a-zà-ÿ]/.test(t)&&t.length>3)){if(/^[A-ZÀ-Ý][\wÀ-ÿ&' ]{2,34}(\([^)]*\))?:?$/.test(t)&&t.split(' ').length<=6&&/(fase|vincolo|trigger|dinamica|obiettiv|regol|rotazion|struttura|innesco|azione|princip)/i.test(t)){if(cur)desc.push(cur);cur=t.replace(/:$/,'')+':';}return;}
+   if(cur&&(/^[a-zà-ÿ(]/.test(t)||/:$/.test(cur)))cur+=' '+t;else{if(cur)desc.push(cur);cur=t;}});if(cur)desc.push(cur);
+  const org=[area&&'Area '+area,gioc&&'Giocatori '+gioc,vol&&'Volume '+vol].filter(Boolean).join(' · ');
+  const descTxt=(org?'Organizzazione: '+org+'\n':'')+desc.map((d,k)=>(k===0?'Svolgimento: ':'')+d.replace(/\s+/g,' ')).join('\n');
+  const gm=(gioc||'').match(/\d+(?:\s*[-–]\s*\d+)?/);const sec=secOf(ht+' '+all.slice(0,200));
+  res.blocks.push({on:true,page:pi,title:ht||('Esercizio '+(res.blocks.length+1)),sec,cat:catOf(ht,sec),dur:from!=null&&to!=null&&to>from?to-from:15,players:gm?gm[0].replace(/\s/g,''):'',mat:mat||'',desc:descTxt,crop,useImg:true,lib:null});});
+ if(!res.blocks.length)pages.forEach((pg,pi)=>{if(pi===0&&pages.length>1)return;const L=pg.lines.filter(l=>!NOISE.test(l.t));const first=L.find(l=>l.t.length>4);
+  res.blocks.push({on:true,page:pi,title:first?first.t.slice(0,60):'Esercizio '+(pi+1),sec:'C',cat:'COS',dur:15,players:'',mat:'',desc:L.slice(1).map(l=>cleanLine(l.t)).filter(goodLine).join('\n'),crop:{x:0,y:0,w:1,h:1},useImg:true,lib:null});});
+ res.blocks.forEach(b=>{const m=libMatch(b.title);if(m)b.libSug=m.id;});
+ if(!res.title)res.title='Allenamento importato';return res;}
+function cropThumb(b){const cv=IMP.pages[b.page].cv,c=b.crop;return shrink(cv,520,{x:c.x*cv.width,y:c.y*cv.height,w:c.w*cv.width,h:c.h*cv.height});}
+function impReview(){const R=IMP;const opts=(sel)=>SECS.map(([k,l])=>`<option value="${k}" ${sel===k?'selected':''}>${l}</option>`).join('');
+ openSheet(head('📄 Controlla e crea')+`${R.note?`<p class="warn small">${esc(R.note)}</p>`:`<p class="mut small" style="margin-top:0">Ho trovato <b class="w">${R.blocks.length}</b> esercizi. Controlla i dati, correggi se serve e premi “Crea allenamento”.</p>`}
+<label for="iTitle">Titolo allenamento</label><input id="iTitle" maxlength="70" value="${esc(R.title)}">
+<div class="grid2"><div><label for="iDate">Data</label><input id="iDate" type="date" value="${esc(R.date||today())}"></div><div><label for="iTime">Ora</label><input id="iTime" type="time" value="${esc(R.time||'18:00')}"></div></div>
+${R.blocks.map((b,i)=>{const s=b.libSug&&getEx(b.libSug);return `<div class="card inner imp ${b.on?'':'off'}" data-i="${i}"><div class="row" style="justify-content:space-between"><b class="lime">Esercizio ${i+1}</b><label class="sw2"><input type="checkbox" data-change="impOn" data-i="${i}" ${b.on?'checked':''}> Includi</label></div>
+<label>Titolo</label><input data-change="imp" data-f="title" data-i="${i}" maxlength="70" value="${esc(b.title)}">
+<div class="grid2"><div><label>Parte</label><select data-change="imp" data-f="sec" data-i="${i}">${opts(b.sec)}</select></div><div><label>Minuti</label><input type="number" min="1" max="240" data-change="imp" data-f="dur" data-i="${i}" value="${esc(b.dur)}"></div></div>
+<div class="grid2"><div><label>Giocatori</label><input data-change="imp" data-f="players" data-i="${i}" maxlength="20" value="${esc(b.players)}"></div><div><label>Categoria</label><select data-change="imp" data-f="cat" data-i="${i}">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${b.cat===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div></div>
+<label>Descrizione</label><textarea rows="5" data-change="imp" data-f="desc" data-i="${i}">${esc(b.desc)}</textarea>
+<label>Immagine</label><div class="impimg"><img src="${cropThumb(b)}" alt="Immagine esercizio ${i+1}" id="impImg${i}"></div>
+<div class="row wrap" style="margin-top:6px"><button type="button" class="btn sec sm" data-action="impCrop" data-v="${i}">✂️ Ritaglia</button><label class="sw2"><input type="checkbox" data-change="impImgOn" data-i="${i}" ${b.useImg?'checked':''}> Usa l'immagine</label></div>
+${s?`<div class="sug"><span>Simile a un esercizio della libreria: <b>${esc(s.title)}</b></span><label class="sw2"><input type="checkbox" data-change="impLib" data-i="${i}" ${b.lib?'checked':''}> Usa quello della libreria</label></div>`:''}</div>`;}).join('')}
+<div class="err" id="err"></div><button type="button" class="btn full" data-action="impCreate" style="margin-top:12px">✅ Crea allenamento</button>`);}
+function impCrop(i){const b=IMP.blocks[i],cv=IMP.pages[b.page].cv;const src=shrink(cv,1200);S.crop={i,c:Object.assign({},b.crop)};
+ openSheet(head('✂️ Ritaglia l\'immagine')+`<p class="mut small" style="margin-top:0">Trascina il dito sull'immagine per scegliere la parte da tenere (di solito lo schema).</p>
+<div class="cropbox" id="cropBox"><img src="${src}" alt="Pagina del PDF" draggable="false"><div class="crect" id="cRect"></div></div>
+<div class="row wrap center-row"><button type="button" class="btn sec sm" data-action="cropPre" data-v="l">◧ Metà sinistra</button><button type="button" class="btn sec sm" data-action="cropPre" data-v="r">◨ Metà destra</button><button type="button" class="btn sec sm" data-action="cropPre" data-v="a">⬜ Tutta la pagina</button></div>
+<button type="button" class="btn full" data-action="cropOk" style="margin-top:8px">✅ Usa questo ritaglio</button>`);cropDraw();}
+function cropDraw(){const r=$('#cRect');if(!r||!S.crop)return;const c=S.crop.c;Object.assign(r.style,{left:c.x*100+'%',top:c.y*100+'%',width:c.w*100+'%',height:c.h*100+'%'});}
+let cropDrag=null;
+document.addEventListener('pointerdown',e=>{const box=e.target.closest('#cropBox');if(!box||!S.crop)return;e.preventDefault();const r=box.getBoundingClientRect();const p=ev=>[Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(ev.clientY-r.top)/r.height))];const [x,y]=p(e);cropDrag={p,x,y};try{box.setPointerCapture(e.pointerId);}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!cropDrag)return;const [x,y]=cropDrag.p(e);const c=S.crop.c;c.x=Math.min(x,cropDrag.x);c.y=Math.min(y,cropDrag.y);c.w=Math.abs(x-cropDrag.x);c.h=Math.abs(y-cropDrag.y);cropDraw();});
+document.addEventListener('pointerup',()=>{if(!cropDrag)return;cropDrag=null;const c=S.crop.c;if(c.w<0.05||c.h<0.05){Object.assign(c,{x:0,y:0,w:1,h:1});cropDraw();}});
+async function impCreate(){const R=IMP;const title=$('#iTitle').value.trim()||'Allenamento',date=$('#iDate').value||today(),time=$('#iTime').value;const B=R.blocks.filter(b=>b.on);
+ if(!B.length){$('#err').textContent='Includi almeno un esercizio.';return;}const items=[];
+ for(const b of B){let exId;if(b.lib&&b.libSug)exId=b.libSug;else{const e={id:'m'+uid(),title:(b.title||'Esercizio').slice(0,70),cat:b.cat,dur:Number(b.dur)||15,players:b.players||'—',int:2,desc:b.desc||'',mat:b.mat||'',video:'',mine:true,src:'pdf'};
+   if(b.useImg){const cv=R.pages[b.page].cv,c=b.crop;const url=shrink(cv,1100,{x:c.x*cv.width,y:c.y*cv.height,w:c.w*cv.width,h:c.h*cv.height});const k='im'+uid();await IDB.put(k,url);e.img=k;}
+   data.exercises.unshift(e);exId=e.id;}
+  items.push({uid:uid(),sec:b.sec,ex:exId,dur:Number(b.dur)||15});}
+ const ord={A:0,C:1,P:2,D:3};items.sort((a,b)=>ord[a.sec]-ord[b.sec]);
+ const tr={id:uid(),date,time,title,phase:'',goal:'',notes:'Importato da PDF',items,att:{},fb:{}};data.trainings.push(tr);save();IMP=null;closeSheet();S.tab='allenamenti';openPage('training',tr.id,'prog');toast('Allenamento importato ✅ Esercizi salvati nei Miei');}
+
 /* ---------- CAMPIONATO (Tuttocampo) ---------- */
 const TCW=[['cl','Classifica'],['ri','Risultati'],['ma','Marcatori']];
 function tcParse(v){v=String(v||'').trim();if(!v)return {ok:true,val:null};const m=v.match(/src\s*=\s*['"]([^'"]+)['"]/i);const src=(m?m[1]:v).trim();const h=v.match(/height\s*=\s*['"](\d+)['"]/i);
@@ -579,14 +796,14 @@ let swReg=null;
 function checkUpd(){if(!('serviceWorker' in navigator)){toast('Aggiornamenti automatici non supportati');return;}toast('Cerco aggiornamenti…');
  navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>{if(!$('#updBar'))toast('Hai già l\'ultima versione ✅');},3000));}
 function forceUpd(){if(!confirm('Ricaricare l\'app dai file più recenti? I tuoi dati restano salvati.'))return;
- const p1=window.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):Promise.resolve();
- const p2=('serviceWorker' in navigator)?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):Promise.resolve();
+ const p1=window.caches?caches.keys().then(k=>Promise.all(k.filter(x=>/^pitchlab/.test(x)).map(x=>caches.delete(x)))):Promise.resolve();
+ const base=new URL('./',location.href).href;const p2=('serviceWorker' in navigator)?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.filter(r=>r.scope===base).map(r=>r.unregister()))):Promise.resolve();
  Promise.all([p1,p2]).catch(()=>{}).then(()=>{location.replace(location.pathname+'?v='+Date.now());});}
 
 /* ---------- BACKUP ---------- */
-function backupExp(){const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PitchLab_backup_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('Backup esportato');}
+function backupExp(){const imgs={};data.exercises.forEach(e=>{if(e.img&&IMG[e.img])imgs[e.img]=IMG[e.img];});const b=new Blob([JSON.stringify(Object.assign({},data,{imgs}),null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='PitchLab_backup_'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('Backup esportato');}
 function backupImp(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.addEventListener('change',()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();
- r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=='object'||!('players' in d))throw new Error();if(data.team&&!confirm('Il backup sostituirà tutti i dati attuali. Continuare?'))return;data=norm(d);save();S.page=null;S.tab='home';render();toast('Backup importato ✅');}catch(e){toast('File di backup non valido');}};r.readAsText(f);});i.click();}
+ r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||typeof d!=='object'||!('players' in d))throw new Error();if(data.team&&!confirm('Il backup sostituirà tutti i dati attuali. Continuare?'))return;if(d.imgs&&typeof d.imgs==='object')Object.keys(d.imgs).forEach(k=>{if(/^data:image\//.test(d.imgs[k]))IDB.put(k,d.imgs[k]);});data=norm(d);save();S.page=null;S.tab='home';render();toast('Backup importato ✅');}catch(e){toast('File di backup non valido');}};r.readAsText(f);});i.click();}
 
 /* ---------- EVENTI ---------- */
 document.addEventListener('click',e=>{
@@ -640,8 +857,8 @@ document.addEventListener('click',e=>{
  case 'newEx':exForm(null);break;
  case 'editEx':exForm(data.exercises.find(x=>x.id===id));break;
  case 'saveEx':saveEx(id);break;
- case 'delEx':{const used=data.trainings.some(t=>t.items.some(i=>i.ex===id));if(confirm(used?'Questo esercizio è usato in alcuni allenamenti. Eliminarlo comunque?':'Eliminare questo esercizio?')){data.exercises=data.exercises.filter(x=>x.id!==id);save();closeSheet();render();toast('Esercizio eliminato');}break;}
- case 'dupEx':{const e=getEx(id);const n=Object.assign({},e,{id:'m'+uid(),title:e.title+' (mio)',mine:true,diagram:getDiag(e)?JSON.parse(JSON.stringify(getDiag(e))):null});data.exercises.unshift(n);save();exForm(n);toast('Copiato nei Miei ⭐');break;}
+ case 'delEx':{const used=data.trainings.some(t=>t.items.some(i=>i.ex===id));if(confirm(used?'Questo esercizio è usato in alcuni allenamenti. Eliminarlo comunque?':'Eliminare questo esercizio?')){{const ex=data.exercises.find(x=>x.id===id);if(ex&&ex.img)IDB.del(ex.img);}data.exercises=data.exercises.filter(x=>x.id!==id);save();closeSheet();render();toast('Esercizio eliminato');}break;}
+ case 'dupEx':{const e=getEx(id);const n=Object.assign({},e,{id:'m'+uid(),title:e.title+' (mio)',mine:true,diagram:getDiag(e)?JSON.parse(JSON.stringify(getDiag(e))):null});if(e.img&&IMG[e.img]){n.img='im'+uid();IDB.put(n.img,IMG[e.img]);}else delete n.img;data.exercises.unshift(n);save();exForm(n);toast('Copiato nei Miei ⭐');break;}
  case 'mWhen':S.mWhen=v;render();break;
  case 'newMatch':matchForm(null);break;
  case 'editMatch':matchForm(data.matches.find(x=>x.id===id));break;
@@ -686,7 +903,17 @@ document.addEventListener('click',e=>{
  case 'saveEnd':{const m=curMatch(),gf=$('#enGf').value.trim(),ga=$('#enGa').value.trim();if(gf===''||ga===''||isNaN(parseInt(gf,10))||isNaN(parseInt(ga,10))){$('#err').textContent='Inserisci il risultato finale.';return;}
   m.gf=String(Math.max(0,parseInt(gf,10)));m.ga=String(Math.max(0,parseInt(ga,10)));m.round=$('#enRound').value.trim();m.done=true;save();closeSheet();render();toast('Partita archiviata 🏁');break;}
  case 'reopen':{const m=curMatch();m.done=false;save();render();toast('Partita riaperta');break;}
- case 'printTraining':{const t=T();if(t)printTraining(t);break;}
+ case 'printTraining':{const t=T();if(t)pdfTraining(t);break;}
+ case 'pdfShare':pdfShare();break;
+ case 'pdfDown':pdfDown();break;
+ case 'pdfOpen':if(lastPdf){const w=window.open(lastPdf.url,'_blank');if(!w)pdfDown();}break;
+ case 'imgPick':pickImage(id);break;
+ case 'imgDel':{const e=data.exercises.find(x=>x.id===id);if(e&&e.img&&confirm('Rimuovere l\'immagine?')){IDB.del(e.img);delete e.img;save();closeSheet();render();exDetail(id);}break;}
+ case 'importPdf':importPdfStart();break;
+ case 'impCrop':impCrop(Number(v));break;
+ case 'cropPre':{const c=S.crop.c;Object.assign(c,v==='l'?{x:0,y:0,w:.5,h:1}:v==='r'?{x:.5,y:0,w:.5,h:1}:{x:0,y:0,w:1,h:1});cropDraw();break;}
+ case 'cropOk':{const i=S.crop.i;IMP.blocks[i].crop=S.crop.c;IMP.blocks[i].useImg=true;S.crop=null;impReview();setTimeout(()=>{const im=$('#impImg'+i);if(im)im.scrollIntoView({block:'center'});},50);break;}
+ case 'impCreate':impCreate();break;
  case 'dgEdit':dgOpen(id);break;
  case 'dgTool':S.dg.tool=v;document.querySelectorAll('#dgT .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#dgH').textContent=DHINT[v]||'Tocca il campo per aggiungere l\'elemento.';break;
  case 'dgField':dgSnap();S.dg.d.f=v;document.querySelectorAll('#dgF button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));dgRefresh();break;
@@ -712,6 +939,7 @@ document.addEventListener('input',e=>{const t=e.target;
  else if(t.dataset.change==='attr'){const b=$('#v_'+t.dataset.k);if(b)b.textContent=t.value==='0'?'–':t.value;}
 });
 document.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;if(!c)return;const pg=S.page;
+ if(c.indexOf('imp')===0&&IMP){const b=IMP.blocks[Number(t.dataset.i)];if(!b)return;if(c==='imp'){b[t.dataset.f]=t.dataset.f==='dur'?Math.min(240,Math.max(1,parseInt(t.value,10)||15)):t.value;}else if(c==='impOn'){b.on=t.checked;const card=t.closest('.imp');if(card)card.classList.toggle('off',!t.checked);}else if(c==='impImgOn')b.useImg=t.checked;else if(c==='impLib')b.lib=t.checked;return;}
  if(c==='attr'){const p=getP(pg.id);p.attrs[t.dataset.k]=Number(t.value)||0;save();const r=document.querySelector('.radar');if(r)r.outerHTML=radar(p.attrs);}
  else if(c==='tplF'){S.tplPhase=$('#tplPhase').value;S.tplGoal=$('#tplGoal').value;$('#tplList').innerHTML=tplItems();}
  else if(c==='pk'){const l=$('#pkList');if(l)l.innerHTML=pkItems();}
@@ -729,7 +957,7 @@ document.addEventListener('change',e=>{const t=e.target,c=t.dataset.change;if(!c
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.classList.contains('hidden')){closeSheet();render();}
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('.player[role=button],.click')){e.preventDefault();e.target.click();}});
 
-render();
+render();loadImgs();
 window.addEventListener('afterprint',()=>{const pa=$('#printArea');if(pa)pa.innerHTML='';});
 function showUpdate(){if($('#updBar'))return;const b=document.createElement('div');b.id='updBar';b.className='upd';b.innerHTML='🎉 Nuova versione di PitchLab disponibile <button type="button" class="btn sm" id="updBtn">Aggiorna</button>';document.body.appendChild(b);$('#updBtn').addEventListener('click',()=>location.reload());}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate();had=true;});

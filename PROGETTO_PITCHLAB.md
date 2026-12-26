@@ -7,7 +7,7 @@ App per allenatori e match analyst di calcio. È una web app installabile (PWA) 
 - I dati restano sul dispositivo (localStorage, chiave `pitchlab_data_v1`), con backup JSON esportabile e importabile.
 
 ## Come riprendere il lavoro
-Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `diagrams.js`, `style.css`, `index.html`, `sw.js` e questo file. Se la chat non accetta `.js` o `.md`, aggiungere `.txt` al nome.
+Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `diagrams.js`, `style.css`, `index.html`, `sw.js` e questo file (`pdf.min.mjs` e `pdf.worker.min.mjs` non servono: sono librerie fisse). Se la chat non accetta `.js` o `.md`, aggiungere `.txt` al nome.
 
 ## File
 | File | Contenuto |
@@ -16,11 +16,12 @@ Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `diagrams.js`
 | style.css | Grafica, compresa la grafica del PDF |
 | app.js | Tutta la logica dell'app |
 | exercises.js | 158 esercizi e 16 allenamenti pronti |
-| diagrams.js | Motore degli schemi grafici e schemi della libreria (40 su 158) |
-| sw.js | Funzionamento offline: alzare la versione della cache a ogni aggiornamento (ora `pitchlab-v4`) |
+| diagrams.js | Motore degli schemi grafici e schemi della libreria (92 su 158) |
+| sw.js | Funzionamento offline: alzare la versione della cache a ogni aggiornamento (ora `pitchlab-v45`) |
+| pdf.min.mjs, pdf.worker.min.mjs | Lettore PDF (pdf.js, licenza Apache 2.0) usato da "Importa da PDF" (non cambiano) |
 | manifest.json, logo.svg, icon-192.png, icon-512.png, apple-touch-icon.png | Icona e installazione (non cambiano) |
 
-## Stato: versione 4
+## Stato: versione 4.5
 **Dalla v2:**
 - squadra;
 - rosa;
@@ -54,8 +55,15 @@ Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `diagrams.js`
 3. **Campionato (Tuttocampo):** in Partite → 🏆 Campionato, con i widget ufficiali di classifica, risultati e marcatori; scorciatoia in Home.
 4. **Aggiornamenti:** in Home i pulsanti "Cerca aggiornamenti" e "Forza aggiornamento" (svuota la cache e ricarica senza toccare i dati).
 
+**Novità della v4.5:**
+- **52 nuovi schemi:** Dribbling e 1 contro 1 (d01-d12), Tiro e finalizzazione (t01-t14), Costruzione (c01-c14), Fase difensiva (f01-f12). Totale 92 su 158.
+- **Nuovo PDF PitchLab** creato dall'app stessa (funziona anche da cellulare): intestazione scura con logo, riquadri riassuntivi, "linea del tempo" (altezza = intensità), programma, una scheda colorata per esercizio (schema a sinistra; organizzazione, svolgimento, regole e varianti a destra; giocatori, durata, intensità, materiale; spazio note), materiale da preparare, numeri di pagina. Alla fine: Condividi o salva / Scarica / Apri.
+- **Importa da PDF** (Allenamenti → + Allenamento → Importa da PDF): legge il testo del PDF; se il PDF contiene solo immagini usa l'OCR (Tesseract.js, scaricato da internet al primo uso). Riconosce titolo, data, ora, blocchi ("Blocco 1 | Titolo (0'-20')"), area, giocatori, volume e descrizione, e ritaglia in automatico lo schema dalla pagina. Schermata di controllo con modifica dei campi, ritaglio manuale, scelta della parte e della categoria, suggerimento di un esercizio simile della libreria. Gli esercizi vengono salvati nei "Miei" con l'immagine.
+- **Immagine negli esercizi "Miei":** dalla galleria o dalla fotocamera, compressa in automatico, salvata in IndexedDB (database `pitchlab_img`) e inclusa nel backup (campo `imgs`).
+- "Forza aggiornamento" ora agisce solo su cache e service worker di PitchLab.
+
 ## Da fare (in ordine)
 1. **Account e squadra condivisa:** registrazione, ingresso in una squadra esistente, ruoli (allenatore, allenatore in seconda, preparatore atletico, preparatore dei portieri, match analyst, dirigente) e permessi scelti dall'allenatore. Richiede un servizio online (proposta: Supabase). Comprende la sincronizzazione tra PC e cellulare, più squadre, l'archivio delle stagioni e lo storico delle annate.
-2. **Esercizi:** schemi grafici con una lavagna disegnabile; schemi pronti per gli esercizi della libreria, a gruppi; video tramite link.
-3. **Classifica:** inserimento manuale, oppure incollando la classifica copiata da Tuttocampo (serve un esempio del testo copiato).
+2. **Schemi mancanti (66):** Pressing e transizioni (x01-x12), Partite a tema (g01-g14), Calci piazzati (k01-k08), Portieri (g20-g31), Atletica (h01-h16), Defaticamento (z01-z04); poi descrizioni più ricche.
+3. **Codice a moduli ("ecosostenibile"):** dividere app.js in file separati prima degli account.
 4. **Match Analyst:** eventi con timestamp e video, statistiche per giocatore.
