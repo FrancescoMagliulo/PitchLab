@@ -7,21 +7,29 @@ App per allenatori e match analyst di calcio. È una web app installabile (PWA) 
 - I dati restano sul dispositivo (localStorage, chiave `pitchlab_data_v1`), con backup JSON esportabile e importabile.
 
 ## Come riprendere il lavoro
-Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `diagrams.js`, `style.css`, `index.html`, `sw.js` e questo file (`pdf.min.mjs` e `pdf.worker.min.mjs` non servono: sono librerie fisse). Se la chat non accetta `.js` o `.md`, aggiungere `.txt` al nome.
+Allegare come file singoli (niente zip): `core.js`, `home.js`, `rosa.js`, `allenamenti.js`, `esercizi.js`, `partite.js`, `pdf.js`, `import.js`, `main.js`, `exercises.js`, `diagrams.js`, `style.css`, `index.html`, `sw.js` e questo file (`pdf.min.mjs` e `pdf.worker.min.mjs` non servono: sono librerie fisse). Se la chat non accetta `.js` o `.md`, aggiungere `.txt` al nome.
 
 ## File
 | File | Contenuto |
 |---|---|
 | index.html | Struttura, barra in alto, menu in basso, area di stampa |
 | style.css | Grafica, compresa la grafica del PDF |
-| app.js | Tutta la logica dell'app |
+| core.js | Nucleo: costanti (categorie, ruoli, moduli), dati e salvataggio, stato, interfaccia di base (schede, toast), registro azioni `ACT` |
+| home.js | Squadra, Home, statistiche, backup, aggiornamenti |
+| rosa.js | Rosa, scheda giocatore, test |
+| allenamenti.js | Allenamenti, allenamenti pronti, presenze, valutazioni, scelta esercizi |
+| esercizi.js | Libreria esercizi, editor degli schemi, immagini (IndexedDB) |
+| partite.js | Partite: formazione, avversari, tattica, gara, immagini da condividere, Campionato (Tuttocampo) |
+| pdf.js | PDF dell'allenamento creato nell'app |
+| import.js | Importazione di un allenamento da PDF (pdf.js + OCR) |
+| main.js | Avvio: gestione dei clic, campi, tastiera, service worker (va caricato per ultimo) |
 | exercises.js | 158 esercizi e 16 allenamenti pronti |
-| diagrams.js | Motore degli schemi grafici e schemi della libreria (92 su 158) |
-| sw.js | Funzionamento offline: alzare la versione della cache a ogni aggiornamento (ora `pitchlab-v45`) |
+| diagrams.js | Motore degli schemi grafici e schemi della libreria (158 su 158: tutti) |
+| sw.js | Funzionamento offline: alzare la versione della cache a ogni aggiornamento (ora `pitchlab-v46`) |
 | pdf.min.mjs, pdf.worker.min.mjs | Lettore PDF (pdf.js, licenza Apache 2.0) usato da "Importa da PDF" (non cambiano) |
 | manifest.json, logo.svg, icon-192.png, icon-512.png, apple-touch-icon.png | Icona e installazione (non cambiano) |
 
-## Stato: versione 4.5
+## Stato: versione 4.6
 **Dalla v2:**
 - squadra;
 - rosa;
@@ -62,8 +70,12 @@ Allegare come file singoli (niente zip): `app.js`, `exercises.js`, `diagrams.js`
 - **Immagine negli esercizi "Miei":** dalla galleria o dalla fotocamera, compressa in automatico, salvata in IndexedDB (database `pitchlab_img`) e inclusa nel backup (campo `imgs`).
 - "Forza aggiornamento" ora agisce solo su cache e service worker di PitchLab.
 
+**Novità della v4.6:**
+- **Codice diviso in moduli** (vedi tabella File). Regola: ogni modulo aggiunge le proprie azioni dei pulsanti con `Object.assign(ACT,{nomeAzione(el,id,v,pid){...}})`; i pulsanti usano `data-action="nomeAzione"`. L'ordine dei `<script>` in index.html conta: exercises, diagrams, core, … , main per ultimo. Ogni nuovo file va aggiunto anche all'elenco `FILES` di sw.js.
+- **Tutti i 158 esercizi hanno lo schema**: aggiunti Pressing e transizioni, Partite a tema, Calci piazzati, Portieri, Atletica e Defaticamento (66 nuovi).
+- Il vecchio file `app.js` non serve più.
+
 ## Da fare (in ordine)
 1. **Account e squadra condivisa:** registrazione, ingresso in una squadra esistente, ruoli (allenatore, allenatore in seconda, preparatore atletico, preparatore dei portieri, match analyst, dirigente) e permessi scelti dall'allenatore. Richiede un servizio online (proposta: Supabase). Comprende la sincronizzazione tra PC e cellulare, più squadre, l'archivio delle stagioni e lo storico delle annate.
-2. **Schemi mancanti (66):** Pressing e transizioni (x01-x12), Partite a tema (g01-g14), Calci piazzati (k01-k08), Portieri (g20-g31), Atletica (h01-h16), Defaticamento (z01-z04); poi descrizioni più ricche.
-3. **Codice a moduli ("ecosostenibile"):** dividere app.js in file separati prima degli account.
-4. **Match Analyst:** eventi con timestamp e video, statistiche per giocatore.
+2. **Descrizioni più ricche** degli esercizi della libreria (Organizzazione, Regole, Punti chiave, Varianti).
+3. **Match Analyst:** eventi con timestamp e video, statistiche per giocatore.
